@@ -1,9 +1,7 @@
 name: Tarea diaria
 
-# Todos los días a las 05:00 de Ecuador (10:00 UTC). También se puede correr a mano desde la pestaña Actions.
+# Sin horario automático: solo se corre a mano desde la pestaña Actions.
 on:
-  schedule:
-    - cron: '0 10 * * *'
   workflow_dispatch:
 
 permissions:
