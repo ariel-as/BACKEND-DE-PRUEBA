@@ -18,7 +18,8 @@
     "reparar:pedidos": "node scripts/reparar-stock-pedidos.js",
     "facturas:backfill": "node scripts/backfill-facturas.js",
     "datos:caducidades": "node scripts/demo-caducidades.js",
-    "datos:planes-rutina": "node scripts/planes-rutina.js"
+    "datos:planes-rutina": "node scripts/planes-rutina.js",
+    "datos:productos-caja": "node scripts/productos-caja.js"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",
