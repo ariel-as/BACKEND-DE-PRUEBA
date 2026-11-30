@@ -87,6 +87,8 @@ Los valores del workflow son credenciales de prueba; no se usan secretos reales.
 
 `render.yaml` (en la raíz del repositorio) define el web service `planeta-fitness-api` y la base PostgreSQL `planeta_fitness` con usuario `planeta_app`. El servicio expone la API en `/api` y `/api/v1`, usa Node 20 (`.nvmrc`), ejecuta `npm ci`, aplica migraciones antes de arrancar y responde el healthcheck en `/salud`.
 
+> **Estado al 29 de noviembre de 2026:** en el panel no hay ninguna instancia de Blueprint creada, así que cambiar `render.yaml` no asegura que cambie Render. En el panel, el Start Command es `npm run db:deploy && npm start` (las migraciones corren al arrancar; el Pre-Deploy no se estaba ejecutando en el plan gratuito). Lo siguiente describe cómo crearlo con un Blueprint.
+
 Para crearlo: haz push de `main`, entra a Render Dashboard → New → Blueprint y selecciona el repositorio. `DATABASE_URL` se conecta automáticamente a la base del Blueprint y `JWT_SECRET` se genera en Render; no se guarda ningún secreto en Git. `CORS_ORIGINS` queda en `https://ariel-as.github.io` (el frontend en GitHub Pages, sin ruta) para que una sincronización del Blueprint no lo borre. `TAREAS_TOKEN` está declarado con `sync: false`: su valor se pone a mano en el Dashboard.
 
 Para copiar la base local con los mismos nombres, atributos y datos, genera un volcado y restáurarlo en la `External Database URL` de Render:
@@ -101,7 +103,7 @@ if ($render -notmatch 'sslmode=') { $render += if ($render -like '*?*') { '&sslm
 & "C:\Program Files\PostgreSQL\18\bin\pg_restore.exe" --clean --if-exists --no-owner --no-privileges --dbname=$render planeta_fitness.dump
 ```
 
-`RENDER_DATABASE_URL` se toma del entorno y no se imprime. Si no se restaura el volcado, el Blueprint deja el esquema migrado pero vacío; `npm run db:seed` cargaría los datos de ejemplo, que no son idénticos a los de la máquina local. Los planes `free` son para prueba: el sitio se duerme por inactividad y la base expira a los 30 días; cambia `plan` a `0.5c-512mb` y `0.1c-256mb` para un despliegue permanente.
+`RENDER_DATABASE_URL` se toma del entorno y no se imprime. Si no se restaura el volcado, el Blueprint deja el esquema migrado pero vacío; `npm run db:seed` cargaría los datos de ejemplo, que no son idénticos a los de la máquina local. Los planes `free` son para prueba: el sitio se duerme por inactividad y la base expira (la actual, el 19 de diciembre de 2026, según el panel); cambia `plan` a `0.5c-512mb` y `0.1c-256mb` para un despliegue permanente.
 
 ## Tarea diaria
 
