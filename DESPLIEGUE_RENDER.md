@@ -1,5 +1,7 @@
 # Despliegue del backend en Render
 
+> **Estado al 29 de noviembre de 2026 (prevalece sobre el resto de la guía):** en el panel de Render no hay ninguna instancia de Blueprint creada. Por eso, cambiar `render.yaml` no asegura que cambie Render: los comandos y las variables se revisan y cambian a mano en el panel. Las secciones que mencionan el Blueprint describen la configuración prevista en `render.yaml`.
+
 Este documento explica cómo está desplegada la API de Planeta Fitness y cómo repetir el despliegue desde cero. El chat donde se hizo el despliegue original se perdió, así que lo reconstruí desde el repositorio:
 
 - `render.yaml`;
@@ -50,7 +52,7 @@ La base se crea junto con el servicio al aplicar el blueprint (sección 4). No h
 
 ### 3.1 Esquema: migraciones y CHECK
 
-No se carga a mano. El servicio corre `npm run db:deploy` (`prisma migrate deploy`) como `preDeployCommand` antes de cada despliegue y aplica las migraciones de `server/prisma/migrations/`:
+No se carga a mano. En Render, el **Start Command** es `npm run db:deploy && npm start`: cada arranque aplica primero las migraciones pendientes de `server/prisma/migrations/` y luego inicia la API. El `preDeployCommand` no se estaba ejecutando en el plan gratuito (29 de noviembre de 2026: había 3 migraciones pendientes):
 
 1. `20261116000000_init`: crea las 48 tablas.
 2. `20261116000100_checks`: aplica los CHECK y el índice parcial de `server/prisma/sql/checks.sql`, por ejemplo un solo titular por inscripción.
@@ -98,14 +100,14 @@ Configuración del servicio según `render.yaml`:
 | Rama | `main` |
 | Carpeta raíz | `server` (`rootDir`) |
 | Build | `npm ci` |
-| Antes de desplegar | `npm run db:deploy` (migraciones) |
-| Start | `npm start` (`node server.js`) |
+| Antes de desplegar | No se usa en el plan gratuito (en el panel aparece bloqueado) |
+| Start | `npm run db:deploy && npm start` (migraciones y luego `node server.js`) |
 | Healthcheck | `/salud`, que responde 503 si la base no contesta |
 | Versión de Node | `server/.nvmrc` = `20` |
 
 Prisma Client se genera en la instalación: el paquete `@prisma/client` lo hace en su `postinstall`.
 
-**Despliegue automático:** cada push a `main` dispara un nuevo despliegue (build, migraciones, arranque). Render no espera a que termine la CI de GitHub. Si una migración falla, el despliegue se detiene y queda la versión anterior.
+**Despliegue automático:** el 29 de noviembre de 2026 el panel mostraba **Auto-Deploy: After CI Checks Pass**. Las migraciones corren al arrancar; si una falla, la API nueva no arranca y hay que revisar los logs.
 
 **Verificación después de cada despliegue:**
 
@@ -232,7 +234,7 @@ Render → servicio `planeta-fitness-api` → **Environment** → `TAREAS_TOKEN`
 - **El servidor duerme:** en el plan gratuito, Render apaga el servicio tras unos 15 minutos sin tráfico.
 - **La primera petición tarda:** despertarlo puede llevar cerca de un minuto. El frontend debe mostrar "cargando" y tolerar la demora, y el workflow de la tarea diaria ya reintenta.
 - **503 mientras despierta:** mientras arranca, o si la base todavía no responde, `/salud` puede devolver 503 ("La base de datos no está disponible") o la conexión puede quedar en espera. Basta con reintentar.
-- **La base gratuita vence:** el README indica que la base `free` expira a los 30 días de creada. Render avisa por correo antes y luego la borra si no se pasa a un plan pago. Para un despliegue permanente, el README propone cambiar `plan` en `render.yaml` (por ejemplo `0.5c-512mb` para el servicio y `0.1c-256mb` para la base) o restaurar una copia en una base nueva.
+- **La base gratuita vence:** el panel indica que `planeta-fitness-db` expira el **19 de diciembre de 2026** y que se borrará si no se pasa a un plan pago. En el plan gratuito el panel no permite copias ni exportaciones.
 - **Datos distintos a los locales:** la base de Render viene de una restauración, no del seed actual. Un catálogo que el seed crea puede faltar en Render (pasó con el cargo REC).
 - **Los planes gratuitos no garantizan disponibilidad:** sirven para pruebas y demostraciones.
 
