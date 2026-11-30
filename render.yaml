@@ -14,7 +14,7 @@ services:
     rootDir: server
     buildCommand: npm ci
     preDeployCommand: npm run db:deploy
-    startCommand: npm start
+    startCommand: npm run db:deploy && npm start
     healthCheckPath: /salud
     envVars:
       - key: NODE_ENV
