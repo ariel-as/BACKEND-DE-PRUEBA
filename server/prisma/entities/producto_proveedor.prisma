@@ -1,6 +1,10 @@
 model ProductoProveedor {
   productoId String @db.VarChar(13) @map("prd_codigo")
   proveedorId String @db.VarChar(13) @map("prv_ci_ruc")
+  costoUnit Decimal @db.Decimal(12, 4) @map("ppr_costo_unit") @default(0)
+  codigoProveedor String? @db.VarChar(30) @map("ppr_codigo_proveedor")
+  cantidadMinima Int? @db.Integer @map("ppr_cantidad_minima")
+  estado String @db.Char(1) @map("ppr_estado") @default("A")
   producto Producto @relation("Producto_ProductoProveedor_1", fields: [productoId], references: [id])
   proveedorIdRef1 Proveedor @relation("Proveedor_ProductoProveedor_1", fields: [proveedorId], references: [id])
   @@id([productoId, proveedorId])

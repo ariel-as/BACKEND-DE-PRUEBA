@@ -25,7 +25,16 @@ export async function createOrder(user, { proveedorId, fechaEntrega, items }) {
       if (!p || p.estado !== 'A') throw new ApiError(409, `El producto ${id} no existe o está inactivo.`);
       if (p.esContable !== 'S') throw new ApiError(409, `${p.nombre} no es contable y no lleva kárdex.`);
     }
-    const lineas = items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, costoUnit: r2(i.costoUnit) }));
+    // A2: el costo de cada línea sale del catálogo activo del proveedor; se respeta la cantidad mínima.
+    const catalogo = await tx.productoProveedor.findMany({ where: { proveedorId, productoId: { in: ids }, estado: 'A' } });
+    const errores = [];
+    items.forEach((i, n) => {
+      const c = catalogo.find((x) => x.productoId === i.productoId);
+      if (!c) throw new ApiError(409, `El producto ${productos.find((x) => x.id === i.productoId)?.nombre ?? i.productoId} no está en el catálogo del proveedor`);
+      if (c.cantidadMinima && i.cantidad < c.cantidadMinima) errores.push({ campo: `items[${n}].cantidad`, mensaje: `La cantidad mínima de este producto con el proveedor es ${c.cantidadMinima}.` });
+    });
+    if (errores.length) throw new ApiError(400, 'Hay líneas por debajo de la cantidad mínima del proveedor.', errores);
+    const lineas = items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, costoUnit: r2(catalogo.find((x) => x.productoId === i.productoId).costoUnit) }));
     const monto = r2(sum(lineas.map((l) => r2(dec(l.costoUnit).times(l.cantidad)))));
     const o = await tx.ordenCompra.create({ data: { proveedorId, empleadoId: user.empleadoId, fechaEntrega: fechaEntrega ? asDate(fechaEntrega) : null, monto, estado: 'P', productoOrdenCompras: { create: lineas } } });
     return o.id;
@@ -79,4 +88,27 @@ export async function receive(user, id, { items, observacion }) {
     await tx.ordenCompra.update({ where: { id }, data: { estado: completa ? 'R' : 'M' } });
     return id;
   }, { timeout: 20000 });
+}
+
+// ---- Catálogo del proveedor (CORRECCIONES_BACKEND A2) ----
+const catalogItem = (tx, proveedorId, productoId) => tx.productoProveedor.findUnique({ where: { productoId_proveedorId: { productoId, proveedorId } }, include: { producto: true } });
+export async function catalog(proveedorId) {
+  const prov = await prisma.proveedor.findUnique({ where: { id: proveedorId } });
+  if (!prov) throw new ApiError(404, 'No se encontró el proveedor.');
+  return prisma.productoProveedor.findMany({ where: { proveedorId }, include: { producto: true }, orderBy: { productoId: 'asc' } });
+}
+export async function upsertCatalog(proveedorId, productoId, { costoUnit, codigoProveedor, cantidadMinima, estado }) {
+  return prisma.$transaction(async (tx) => {
+    if (!(await tx.proveedor.findUnique({ where: { id: proveedorId } }))) throw new ApiError(404, 'No se encontró el proveedor.');
+    if (!(await tx.producto.findUnique({ where: { id: productoId } }))) throw new ApiError(404, 'Producto no encontrado.');
+    const data = { costoUnit: dec(costoUnit), ...(codigoProveedor !== undefined ? { codigoProveedor: codigoProveedor || null } : {}), ...(cantidadMinima !== undefined ? { cantidadMinima: cantidadMinima ?? null } : {}), ...(estado !== undefined ? { estado } : {}) };
+    await tx.productoProveedor.upsert({ where: { productoId_proveedorId: { productoId, proveedorId } }, create: { productoId, proveedorId, estado: 'A', ...data }, update: data });
+    return catalogItem(tx, proveedorId, productoId);
+  });
+}
+export async function removeFromCatalog(proveedorId, productoId) {
+  const found = await catalogItem(prisma, proveedorId, productoId);
+  if (!found) throw new ApiError(404, 'El producto no está en el catálogo del proveedor.');
+  await prisma.productoProveedor.update({ where: { productoId_proveedorId: { productoId, proveedorId } }, data: { estado: 'I' } });
+  return catalogItem(prisma, proveedorId, productoId);
 }

@@ -28,3 +28,9 @@ export async function create(req, res) { const id = await service.createOrder(re
 export async function authorize(req, res) { res.json(await detailOf(await service.authorize(req.user, Number(req.params.id)))); }
 export async function annul(req, res) { res.json(await detailOf(await service.annul(Number(req.params.id)))); }
 export async function receive(req, res) { res.status(201).json(await detailOf(await service.receive(req.user, Number(req.params.id), req.body))); }
+
+// ---- Catálogo del proveedor (CORRECCIONES_BACKEND A2) ----
+const catalogDto = (x) => ({ proveedorId: x.proveedorId, productoId: x.productoId, codigo: x.productoId, nombre: x.producto?.nombre, costoUnit: Number(dec(x.costoUnit).toFixed(4)), codigoProveedor: x.codigoProveedor, cantidadMinima: x.cantidadMinima, estado: x.estado, stock: x.producto?.stock ?? 0 });
+export async function catalog(req, res) { res.json((await service.catalog(req.params.id)).map(catalogDto)); }
+export async function upsertCatalog(req, res) { res.json(catalogDto(await service.upsertCatalog(req.params.id, req.params.productoId, req.body))); }
+export async function removeFromCatalog(req, res) { res.json(catalogDto(await service.removeFromCatalog(req.params.id, req.params.productoId))); }

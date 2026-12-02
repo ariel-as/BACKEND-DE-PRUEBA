@@ -144,7 +144,7 @@ router.get('/admin/personal/asistencia', ...auth('asistencia:reporte', 'asistenc
 router.patch('/admin/personal/asistencia/:id', ...auth('asistencia:gestionar'), validated([idParam(), hora('horaEntrada'), hora('horaSalida'), body('observacion').optional({ values: 'null' }).isString().isLength({ max: 200 }), exact()]), wrap(staff.correct));
 
 // 4.13 Órdenes de compra: crear, autorizar (ADM activo), anular y recibir completa o en partes.
-const orderRules = [body('proveedorId').isString().isLength({ min: 10, max: 13 }).withMessage('Indica el proveedor.'), fecha('fechaEntrega').optional({ values: 'null' }), body('items').isArray({ min: 1, max: 50 }).withMessage('La orden tiene entre 1 y 50 productos.'), body('items.*.productoId').isString().isLength({ min: 1, max: 13 }), body('items.*.cantidad').isInt({ min: 1, max: 100000 }).withMessage('Cantidad entera positiva.').toInt(), body('items.*.costoUnit').isFloat({ min: 0 }).withMessage('El costo unitario es un número igual o mayor que cero.'), exact()];
+const orderRules = [body('proveedorId').isString().isLength({ min: 10, max: 13 }).withMessage('Indica el proveedor.'), fecha('fechaEntrega').optional({ values: 'null' }), body('items').isArray({ min: 1, max: 50 }).withMessage('La orden tiene entre 1 y 50 productos.'), body('items.*.productoId').isString().isLength({ min: 1, max: 13 }), body('items.*.cantidad').isInt({ min: 1, max: 100000 }).withMessage('Cantidad entera positiva.').toInt(), body('items.*.costoUnit').not().exists().withMessage('El costo sale del catálogo del proveedor; no envíes costoUnit.'), exact()];
 const receptionRules = [idParam(), body('items').isArray({ min: 1, max: 50 }).withMessage('Indica lo que se recibe.'), body('items.*.productoId').isString().isLength({ min: 1, max: 13 }), body('items.*.cantidad').isInt({ min: 1, max: 100000 }).withMessage('Cantidad entera positiva.').toInt(), body('items.*.costoUnit').optional().isFloat({ min: 0 }), fecha('items.*.fechaCaducidad').optional({ values: 'null' }), body('items.*.numFabricante').optional({ values: 'null' }).isString().isLength({ max: 30 }), texto('observacion', 150).optional(), exact()];
 router.get('/admin/compras', ...auth('compras:leer', 'compras:gestionar'), wrap(purchases.list));
 router.post('/admin/compras', ...auth('compras:gestionar'), requireEmployee, validated(orderRules), wrap(purchases.create));
@@ -152,6 +152,13 @@ router.get('/admin/compras/:id', ...auth('compras:leer', 'compras:gestionar'), v
 router.patch('/admin/compras/:id/autorizar', ...auth('compras:gestionar'), requireActiveAdmin, validated([idParam()]), wrap(purchases.authorize));
 router.patch('/admin/compras/:id/anular', ...auth('compras:gestionar'), validated([idParam()]), wrap(purchases.annul));
 router.post('/admin/compras/:id/recepciones', ...auth('compras:gestionar'), requireEmployee, validated(receptionRules), wrap(purchases.receive));
+
+// A2: catálogo del proveedor
+const provParam = param('id').isString().isLength({ min: 10, max: 13 }).withMessage('Indica el proveedor.');
+const catalogParams = [provParam, param('productoId').isString().isLength({ min: 1, max: 13 })];
+router.get('/admin/proveedores/:id/productos', ...auth('compras:leer', 'compras:gestionar'), validated([provParam]), wrap(purchases.catalog));
+router.put('/admin/proveedores/:id/productos/:productoId', ...auth('compras:gestionar'), validated([...catalogParams, body('costoUnit').isFloat({ min: 0 }).withMessage('El costo pactado es un número igual o mayor que cero.'), body('codigoProveedor').optional({ values: 'null' }).isString().trim().isLength({ max: 30 }), body('cantidadMinima').optional({ values: 'null' }).isInt({ min: 1 }).withMessage('La cantidad mínima es un entero positivo.').toInt(), body('estado').optional().isIn(['A', 'I']), exact()]), wrap(purchases.upsertCatalog));
+router.delete('/admin/proveedores/:id/productos/:productoId', ...auth('compras:gestionar'), validated(catalogParams), wrap(purchases.removeFromCatalog));
 
 // A1: devoluciones con nota de crédito
 const customerReturnRules = [idParam(), texto('motivo', 200, 3), body('items').isArray({ min: 1, max: 30 }).withMessage('Indica lo que se devuelve.'), body('items.*.productoId').isString().isLength({ min: 1, max: 13 }), body('items.*.cantidad').isInt({ min: 1, max: 999 }).withMessage('Cantidad entera positiva.').toInt(), body('items.*.destino').isIn(['R', 'D']).withMessage('El destino es R (reingresa) o D (dañado).'), exact()];

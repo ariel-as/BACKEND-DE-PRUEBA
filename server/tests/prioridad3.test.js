@@ -85,7 +85,9 @@ test('prioridad 3: asistencia, suspensiones, anulación, compras, rutinas, aliad
 
   await t.test('órdenes de compra: crear, autorizar, recibir en partes y completa', async () => {
     const antes = (await prisma.producto.findUnique({ where: { id: 'PF0001' } })).stock;
-    const body = { proveedorId: '1790000000001', items: [{ productoId: 'PF0001', cantidad: 5, costoUnit: 2 }, { productoId: 'PF0004', cantidad: 3, costoUnit: 1.5 }] };
+    // A2: el costo sale del catálogo del proveedor.
+    for (const [p, costoUnit] of [['PF0001', 2], ['PF0004', 1.5]]) assert.equal((await adm.put(`/admin/proveedores/1790000000001/productos/${p}`, { costoUnit, cantidadMinima: null, estado: 'A' })).status, 200);
+    const body = { proveedorId: '1790000000001', items: [{ productoId: 'PF0001', cantidad: 5 }, { productoId: 'PF0004', cantidad: 3 }] };
     assert.equal((await con.post('/admin/compras', body)).status, 403);
     const o = await adm.post('/admin/compras', body);
     assert.equal(o.status, 201, JSON.stringify(o.body)); assert.equal(o.body.estado, 'P'); assert.equal(o.body.monto, 14.5);
