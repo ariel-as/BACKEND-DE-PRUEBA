@@ -26,6 +26,7 @@ import * as allies from '../controllers/ally.controller.js';
 import * as messages from '../controllers/message.controller.js';
 import * as plans from '../controllers/public.controller.js';
 import * as creditNotes from '../controllers/credit-note.controller.js';
+import * as products from '../controllers/product.controller.js';
 
 // Rutas administrativas de la fase 2. Cada grupo usa permitir('grupo:accion') de config/permisos.js.
 const router = Router();
@@ -159,6 +160,8 @@ const catalogParams = [provParam, param('productoId').isString().isLength({ min:
 router.get('/admin/proveedores/:id/productos', ...auth('compras:leer', 'compras:gestionar'), validated([provParam]), wrap(purchases.catalog));
 router.put('/admin/proveedores/:id/productos/:productoId', ...auth('compras:gestionar'), validated([...catalogParams, body('costoUnit').isFloat({ min: 0 }).withMessage('El costo pactado es un número igual o mayor que cero.'), body('codigoProveedor').optional({ values: 'null' }).isString().trim().isLength({ max: 30 }), body('cantidadMinima').optional({ values: 'null' }).isInt({ min: 1 }).withMessage('La cantidad mínima es un entero positivo.').toInt(), body('estado').optional().isIn(['A', 'I']), exact()]), wrap(purchases.upsertCatalog));
 router.delete('/admin/proveedores/:id/productos/:productoId', ...auth('compras:gestionar'), validated(catalogParams), wrap(purchases.removeFromCatalog));
+// A3: producto nuevo desde el catálogo del proveedor (requiere inventario:gestionar y compras:gestionar)
+router.post('/admin/proveedores/:id/productos/nuevo', ...auth('inventario:gestionar'), permitir('compras:gestionar'), validated([provParam]), wrap(products.createFromSupplier));
 
 // A1: devoluciones con nota de crédito
 const customerReturnRules = [idParam(), texto('motivo', 200, 3), body('items').isArray({ min: 1, max: 30 }).withMessage('Indica lo que se devuelve.'), body('items.*.productoId').isString().isLength({ min: 1, max: 13 }), body('items.*.cantidad').isInt({ min: 1, max: 999 }).withMessage('Cantidad entera positiva.').toInt(), body('items.*.destino').isIn(['R', 'D']).withMessage('El destino es R (reingresa) o D (dañado).'), exact()];

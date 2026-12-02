@@ -191,3 +191,20 @@ export async function returnIntoLot(tx,{loteId,quantity,type,employeeId,observat
   await tx.kardex.create({data:{loteProductoId:lot.id,tipoMovimientoId:type,empleadoId:employeeId,fecha:new Date(),cantidad:quantity,costoUnit:r4(unit),saldoCantidad:stock,costoPromedio:avg,saldoValor:r2(avg.times(stock)),observacion:observation}});
   await tx.producto.update({where:{id:product.id},data:{stock,costoPromedio:avg}});
 }
+// A3: producto nuevo desde el catálogo del proveedor: stock 0, sin publicar, activo y precio de venta
+// inicial igual al costo pactado (temporal). En la misma transacción entra al catálogo del proveedor.
+export async function createFromSupplier(proveedorId,body){
+  const {costoUnit,codigoProveedor,cantidadMinima,...rest}=body;
+  for(const key of ['precio','stock','fechaCaducidad','motivoAjuste'])if(rest[key]!==undefined)throw new ApiError(400,`El campo ${key} no está permitido.`);
+  const cost=Number(costoUnit);if(!Number.isFinite(cost)||cost<0)throw new ApiError(400,'El costo pactado es un número igual o mayor que cero.');
+  if(cantidadMinima!=null&&!(Number.isInteger(Number(cantidadMinima))&&Number(cantidadMinima)>0))throw new ApiError(400,'La cantidad mínima es un entero positivo.');
+  const data=validateProduct({...rest,precio:r2(cost).toFixed(2),publicarWeb:'N',estado:'A'},true);
+  return prisma.$transaction(async tx=>{
+    if(!await tx.proveedor.findUnique({where:{id:proveedorId}}))throw new ApiError(404,'No se encontró el proveedor.');
+    let id=rest.id;if(!id){const found=await tx.producto.findMany({where:{id:{startsWith:'PF'}},select:{id:true}});id=`PF${String(Math.max(0,...found.map(x=>Number(x.id.slice(2))||0))+1).padStart(4,'0')}`;}
+    if(await tx.producto.findUnique({where:{id}}))throw new ApiError(409,`Ya existe un producto con el código ${id}.`);
+    await tx.producto.create({data:{...data,id,stock:0,costoPromedio:'0'}});
+    await tx.productoProveedor.create({data:{productoId:id,proveedorId,costoUnit:r4(cost),codigoProveedor:codigoProveedor||null,cantidadMinima:cantidadMinima==null?null:Number(cantidadMinima),estado:'A'}});
+    return tx.producto.findUnique({where:{id},include:{categoria:true,productoProveedors:{where:{estado:'A'},select:{costoUnit:true}}}});
+  });
+}
