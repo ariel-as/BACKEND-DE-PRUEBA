@@ -702,3 +702,74 @@ Authorization: {{adm}}
 ### C3 Datos de demostración (ejecutar en terminal, sin URL en el repositorio)
 # npm run datos:caducidades
 # npm run datos:caducidades -- --aplicar
+
+### ===== Correcciones backend parte A: notas de crédito y catálogo del proveedor =====
+
+### A1 Devolución de cliente con nota de crédito (ADM o REC con empleado)
+POST {{base}}/admin/ventas/1/devoluciones
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "motivo": "Talla equivocada", "items": [{ "productoId": "PF0001", "cantidad": 1, "destino": "R" }] }
+
+### A1 Venta pagada con nota de crédito (combinable con EF o TR)
+POST {{base}}/admin/ventas
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "clienteId": "1712345675", "items": [{ "productoId": "PF0001", "cantidad": 1 }], "pagos": [{ "metodoPagoId": "NC", "notaCreditoId": 1, "monto": 10 }] }
+
+### A1 Devolución a proveedor (orden M o R)
+POST {{base}}/admin/compras/1/devoluciones
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "motivo": "Producto defectuoso", "numComprobanteProveedor": "002-001-000000045", "items": [{ "productoId": "PF0001", "loteId": 1, "cantidad": 1 }] }
+
+### A1 Notas de crédito (filtros tipo, estado, clienteId, proveedorId)
+GET {{base}}/admin/notas-credito?tipo=C&estado=E&page=1&limit=20
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### A1 Detalle de nota de crédito
+GET {{base}}/admin/notas-credito/1
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### A1 Notas con saldo del cliente
+GET {{base}}/admin/clientes/1712345675/notas-credito?conSaldo=S
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### A1 Anular nota de crédito sin usar
+PATCH {{base}}/admin/notas-credito/1/anular
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "motivo": "Emitida por error" }
+
+### A2 Catálogo del proveedor
+GET {{base}}/admin/proveedores/1790000000001/productos
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### A2 Agregar o editar producto del catálogo
+PUT {{base}}/admin/proveedores/1790000000001/productos/PF0001
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "costoUnit": 2.5, "codigoProveedor": "ABC-1", "cantidadMinima": 6, "estado": "A" }
+
+### A2 Inactivar producto del catálogo
+DELETE {{base}}/admin/proveedores/1790000000001/productos/PF0001
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### A2 Orden de compra solo con cantidades (costo desde el catálogo)
+POST {{base}}/admin/compras
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "proveedorId": "1790000000001", "items": [{ "productoId": "PF0001", "cantidad": 6 }] }
+
+### A3 Producto nuevo desde el catálogo del proveedor
+POST {{base}}/admin/proveedores/1790000000001/productos/nuevo
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "nombre": "Shaker 700 ml", "categoriaId": "ACC", "pagaIva": "S", "esContable": "S", "controlaCaducidad": "N", "stockMin": 2, "costoUnit": 3.1, "codigoProveedor": "SHK-700", "cantidadMinima": 12 }

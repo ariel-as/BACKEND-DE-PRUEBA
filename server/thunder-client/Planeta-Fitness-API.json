@@ -17,6 +17,13 @@
       "containerId": "",
       "created": "2026-11-24T00:00:00.000Z",
       "sortNum": 20000
+    },
+    {
+      "_id": "fld_correcciones_a",
+      "name": "Correcciones backend parte A (notas de crédito y catálogo del proveedor)",
+      "containerId": "",
+      "created": "2026-12-02T00:00:00.000Z",
+      "sortNum": 40000
     }
   ],
   "requests": [
@@ -10063,6 +10070,357 @@
       "params": [],
       "tests": [],
       "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+    },
+    {
+      "_id": "req_ca_01",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[REC] A1 Devolución de cliente con nota de crédito",
+      "url": "{{baseUrl}}/admin/ventas/1/devoluciones",
+      "method": "POST",
+      "sortNum": 401,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "tests": [],
+      "body": {
+        "type": "json",
+        "raw": "{\"motivo\":\"Talla equivocada\",\"items\":[{\"productoId\":\"PF0001\",\"cantidad\":1,\"destino\":\"R\"}]}"
+      },
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_02",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[REC] A1 Venta pagada con nota de crédito",
+      "url": "{{baseUrl}}/admin/ventas",
+      "method": "POST",
+      "sortNum": 402,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "tests": [],
+      "body": {
+        "type": "json",
+        "raw": "{\"clienteId\":\"1712345675\",\"items\":[{\"productoId\":\"PF0001\",\"cantidad\":1}],\"pagos\":[{\"metodoPagoId\":\"NC\",\"notaCreditoId\":1,\"monto\":10}]}"
+      },
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_03",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[ADM] A1 Devolución a proveedor",
+      "url": "{{baseUrl}}/admin/compras/1/devoluciones",
+      "method": "POST",
+      "sortNum": 403,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "tests": [],
+      "body": {
+        "type": "json",
+        "raw": "{\"motivo\":\"Producto defectuoso\",\"numComprobanteProveedor\":\"002-001-000000045\",\"items\":[{\"productoId\":\"PF0001\",\"loteId\":1,\"cantidad\":1}]}"
+      },
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_04",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[CON] A1 Notas de crédito",
+      "url": "{{baseUrl}}/admin/notas-credito?tipo=C&estado=E&page=1&limit=20",
+      "method": "GET",
+      "sortNum": 404,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_05",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[CON] A1 Detalle de nota de crédito",
+      "url": "{{baseUrl}}/admin/notas-credito/1",
+      "method": "GET",
+      "sortNum": 405,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_06",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[REC] A1 Notas con saldo del cliente",
+      "url": "{{baseUrl}}/admin/clientes/1712345675/notas-credito?conSaldo=S",
+      "method": "GET",
+      "sortNum": 406,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_07",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[ADM] A1 Anular nota de crédito sin usar",
+      "url": "{{baseUrl}}/admin/notas-credito/1/anular",
+      "method": "PATCH",
+      "sortNum": 407,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "tests": [],
+      "body": {
+        "type": "json",
+        "raw": "{\"motivo\":\"Emitida por error\"}"
+      },
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_08",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[ADM] A2 Catálogo del proveedor",
+      "url": "{{baseUrl}}/admin/proveedores/1790000000001/productos",
+      "method": "GET",
+      "sortNum": 408,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_09",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[ADM] A2 Agregar o editar producto del catálogo",
+      "url": "{{baseUrl}}/admin/proveedores/1790000000001/productos/PF0001",
+      "method": "PUT",
+      "sortNum": 409,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "tests": [],
+      "body": {
+        "type": "json",
+        "raw": "{\"costoUnit\":2.5,\"codigoProveedor\":\"ABC-1\",\"cantidadMinima\":6,\"estado\":\"A\"}"
+      },
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_10",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[ADM] A2 Inactivar producto del catálogo",
+      "url": "{{baseUrl}}/admin/proveedores/1790000000001/productos/PF0001",
+      "method": "DELETE",
+      "sortNum": 410,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": [],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_11",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[ADM] A2 Orden de compra solo con cantidades",
+      "url": "{{baseUrl}}/admin/compras",
+      "method": "POST",
+      "sortNum": 411,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "tests": [],
+      "body": {
+        "type": "json",
+        "raw": "{\"proveedorId\":\"1790000000001\",\"items\":[{\"productoId\":\"PF0001\",\"cantidad\":6}]}"
+      },
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "_id": "req_ca_12",
+      "colId": "col_planeta_fitness_api",
+      "containerId": "fld_correcciones_a",
+      "name": "[ADM] A3 Producto nuevo desde el catálogo del proveedor",
+      "url": "{{baseUrl}}/admin/proveedores/1790000000001/productos/nuevo",
+      "method": "POST",
+      "sortNum": 412,
+      "created": "2026-12-02T00:00:00.000Z",
+      "modified": "2026-12-02T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "tests": [],
+      "body": {
+        "type": "json",
+        "raw": "{\"nombre\":\"Shaker 700 ml\",\"categoriaId\":\"ACC\",\"pagaIva\":\"S\",\"esContable\":\"S\",\"controlaCaducidad\":\"N\",\"stockMin\":2,\"costoUnit\":3.1,\"codigoProveedor\":\"SHK-700\",\"cantidadMinima\":12}"
+      },
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }
