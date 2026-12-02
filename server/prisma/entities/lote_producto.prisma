@@ -13,5 +13,6 @@ model LoteProducto {
   productoIdordenCompraIdRef1 ProductoOrdenCompra? @relation("ProductoOrdenCompra_LoteProducto_1", fields: [productoId, ordenCompraId], references: [productoId, ordenCompraId], onDelete: NoAction)
   kardexs Kardex[] @relation("LoteProducto_Kardex_1")
   notificacions Notificacion[] @relation("LoteProducto_Notificacion_1")
+  notaCreditoDetalles NotaCreditoDetalle[] @relation("LoteProducto_NotaCreditoDetalle_1")
   @@map("lote_producto")
 }

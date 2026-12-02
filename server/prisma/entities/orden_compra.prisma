@@ -12,5 +12,6 @@ model OrdenCompra {
   empleadoIdRef1 Empleado @relation("Empleado_OrdenCompra_1", fields: [empleadoId], references: [id])
   empAutorizaIdRef2 Empleado? @relation("Empleado_OrdenCompra_2", fields: [empAutorizaId], references: [id])
   productoOrdenCompras ProductoOrdenCompra[] @relation("OrdenCompra_ProductoOrdenCompra_1")
+  notasCredito NotaCredito[] @relation("OrdenCompra_NotaCredito_1")
   @@map("orden_compra")
 }

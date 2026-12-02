@@ -33,7 +33,7 @@ export async function convertOrderToSale(tx, user, pedido, pagos) {
   const clienteId = pedido.usuario?.cliente?.id || CONSUMIDOR_FINAL;
   const { venta, total } = await createSale(tx, { clienteId, empleadoId: user.empleadoId, pedidoId: pedido.id, canal: 'W', lines: detalles.map((d) => ({ productoId: d.productoId, cantidad: d.cantidad, precioUnit: d.precioUnitario, porcentajeIva: d.porcentajeIva, descuento: 0 })), observacion: `Venta web del pedido ${pedido.id}, venta` });
   const payments = pagos && pagos.length ? pagos : [{ metodoPago: pedido.metodoPagoId, monto: Number(total.toFixed(2)), referencia: pedido.refTransferencia }];
-  await registerPayments(tx, { pagos: payments, total, ventaId: venta.id, empleadoId: user.empleadoId, concepto: `Cobro del pedido web ${pedido.id}` });
+  await registerPayments(tx, { pagos: payments, total, ventaId: venta.id, empleadoId: user.empleadoId, clienteId, concepto: `Cobro del pedido web ${pedido.id}` });
   await tx.pedido.update({ where: { id: pedido.id }, data: { estado: 'C' } });
   return venta;
 }
@@ -63,7 +63,7 @@ export async function createLocalSale(user, { clienteId, items, pagos }) {
   return prisma.$transaction(async (tx) => {
     const { cliente, lines } = await buildLocalLines(tx, { clienteId, items });
     const { venta, total } = await createSale(tx, { clienteId: cliente.id, empleadoId: user.empleadoId, canal: 'L', lines, observacion: 'Venta en mostrador' });
-    await registerPayments(tx, { pagos, total, ventaId: venta.id, empleadoId: user.empleadoId, concepto: `Venta ${venta.id}` });
+    await registerPayments(tx, { pagos, total, ventaId: venta.id, empleadoId: user.empleadoId, clienteId: cliente.id, concepto: `Venta ${venta.id}` });
     return venta.id;
   });
 }

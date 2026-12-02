@@ -20,5 +20,6 @@ model Cliente {
   ventas Venta[] @relation("Cliente_Venta_1")
   facturas Factura[] @relation("Cliente_Factura_1")
   notificacions Notificacion[] @relation("Cliente_Notificacion_1")
+  notasCredito NotaCredito[] @relation("Cliente_NotaCredito_1")
   @@map("cliente")
 }

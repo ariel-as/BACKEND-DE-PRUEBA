@@ -20,5 +20,6 @@ model Venta {
   detalleVentas DetalleVenta[] @relation("Venta_DetalleVenta_1")
   facturas Factura? @relation("Venta_Factura_1")
   pagos Pago[] @relation("Venta_Pago_1")
+  notasCredito NotaCredito[] @relation("Venta_NotaCredito_1")
   @@map("venta")
 }

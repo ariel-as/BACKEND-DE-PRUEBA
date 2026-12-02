@@ -25,6 +25,7 @@ import * as routines from '../controllers/routine.controller.js';
 import * as allies from '../controllers/ally.controller.js';
 import * as messages from '../controllers/message.controller.js';
 import * as plans from '../controllers/public.controller.js';
+import * as creditNotes from '../controllers/credit-note.controller.js';
 
 // Rutas administrativas de la fase 2. Cada grupo usa permitir('grupo:accion') de config/permisos.js.
 const router = Router();
@@ -151,6 +152,17 @@ router.get('/admin/compras/:id', ...auth('compras:leer', 'compras:gestionar'), v
 router.patch('/admin/compras/:id/autorizar', ...auth('compras:gestionar'), requireActiveAdmin, validated([idParam()]), wrap(purchases.authorize));
 router.patch('/admin/compras/:id/anular', ...auth('compras:gestionar'), validated([idParam()]), wrap(purchases.annul));
 router.post('/admin/compras/:id/recepciones', ...auth('compras:gestionar'), requireEmployee, validated(receptionRules), wrap(purchases.receive));
+
+// A1: devoluciones con nota de crédito
+const customerReturnRules = [idParam(), texto('motivo', 200, 3), body('items').isArray({ min: 1, max: 30 }).withMessage('Indica lo que se devuelve.'), body('items.*.productoId').isString().isLength({ min: 1, max: 13 }), body('items.*.cantidad').isInt({ min: 1, max: 999 }).withMessage('Cantidad entera positiva.').toInt(), body('items.*.destino').isIn(['R', 'D']).withMessage('El destino es R (reingresa) o D (dañado).'), exact()];
+const supplierReturnRules = [idParam(), texto('motivo', 200, 3), body('numComprobanteProveedor').optional({ values: 'null' }).isString().trim().isLength({ min: 1, max: 30 }), body('items').isArray({ min: 1, max: 50 }).withMessage('Indica lo que se devuelve.'), body('items.*.productoId').isString().isLength({ min: 1, max: 13 }), body('items.*.loteId').isInt({ min: 1 }).withMessage('Indica el lote.').toInt(), body('items.*.cantidad').isInt({ min: 1, max: 100000 }).withMessage('Cantidad entera positiva.').toInt(), exact()];
+const noteFilters = [query('page').optional().isInt({ min: 1 }).toInt(), query('limit').optional().isInt({ min: 1 }).toInt(), query('tipo').optional().isIn(['C', 'P']), query('estado').optional().isIn(['E', 'U', 'X']), query('clienteId').optional().matches(/^\d{10}$/), query('proveedorId').optional().isString().isLength({ min: 10, max: 13 })];
+router.post('/admin/ventas/:id/devoluciones', ...auth('ventas:devolver'), requireEmployee, validated(customerReturnRules), wrap(creditNotes.customerReturn));
+router.post('/admin/compras/:id/devoluciones', ...auth('compras:gestionar'), requireEmployee, validated(supplierReturnRules), wrap(creditNotes.supplierReturn));
+router.get('/admin/notas-credito', ...auth('facturas:leer'), validated([...noteFilters, exactQuery(noteFilters)]), wrap(creditNotes.list));
+router.get('/admin/notas-credito/:id', ...auth('facturas:leer'), validated([idParam()]), wrap(creditNotes.detail));
+router.patch('/admin/notas-credito/:id/anular', ...auth('facturas:sri'), requireEmployee, validated([idParam(), texto('motivo', 200, 5), exact()]), wrap(creditNotes.annul));
+router.get('/admin/clientes/:cedula/notas-credito', ...auth('facturas:leer'), validated([param('cedula').matches(/^\d{10}$/), query('conSaldo').optional().isIn(['S', 'N']), exactQuery([query('conSaldo')])]), wrap(creditNotes.byClient));
 
 // 4.8 Rutinas del entrenador (crear y editar las suyas; REC solo lee)
 const rutinaLectura = auth('rutinas:leer', 'rutinas:gestionar');

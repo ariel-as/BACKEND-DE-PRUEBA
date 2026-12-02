@@ -12,8 +12,11 @@ export const texto = (field, max, min = 1) => body(field).isString().trim().isLe
 export const pagosRules = (optional = false) => {
   const base = body('pagos');
   return [
-    (optional ? base.optional() : base).isArray({ min: 1, max: 2 }).withMessage('Envía uno o dos pagos.'),
-    body('pagos.*.metodoPago').isIn(['EF', 'TR']).withMessage('El método de pago debe ser EF o TR.'),
+    (optional ? base.optional() : base).isArray({ min: 1, max: 3 }).withMessage('Envía uno o dos pagos.'),
+    // A1: 'NC' (nota de crédito) llega como metodoPago o metodoPagoId, con notaCreditoId.
+    body('pagos.*.metodoPago').custom((v, { req, path }) => { const p = req.body.pagos?.[Number(path.match(/\[(\d+)\]/)?.[1])]; if (!['EF', 'TR', 'NC'].includes(v ?? p?.metodoPagoId)) throw new Error('El método de pago debe ser EF o TR.'); return true; }),
+    body('pagos.*.metodoPagoId').optional().isIn(['NC']).withMessage('metodoPagoId solo se usa con NC.'),
+    body('pagos.*.notaCreditoId').optional().isInt({ min: 1 }).withMessage('La nota de crédito debe ser un entero positivo.').toInt(),
     body('pagos.*.monto').isFloat({ gt: 0 }).withMessage('El monto del pago debe ser mayor que cero.'),
     body('pagos.*.referencia').optional({ values: 'null' }).isString().matches(/^[\p{L}\d-]{4,30}$/u).withMessage('La referencia debe tener entre 4 y 30 letras, números o guiones.')
   ];

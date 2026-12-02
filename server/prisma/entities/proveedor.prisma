@@ -7,5 +7,6 @@ model Proveedor {
   contacto String? @db.VarChar(100) @map("prv_contacto")
   productoProveedors ProductoProveedor[] @relation("Proveedor_ProductoProveedor_1")
   ordenCompras OrdenCompra[] @relation("Proveedor_OrdenCompra_1")
+  notasCredito NotaCredito[] @relation("Proveedor_NotaCredito_1")
   @@map("proveedor")
 }

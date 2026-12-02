@@ -18,5 +18,6 @@ model Factura {
   inscripcionIdRef1 Inscripcion? @relation("Inscripcion_Factura_1", fields: [inscripcionId], references: [id])
   clienteIdRef1 Cliente @relation("Cliente_Factura_1", fields: [clienteId], references: [id])
   empleadoIdRef1 Empleado @relation("Empleado_Factura_1", fields: [empleadoId], references: [id])
+  notasCredito NotaCredito[] @relation("Factura_NotaCredito_1")
   @@map("factura")
 }

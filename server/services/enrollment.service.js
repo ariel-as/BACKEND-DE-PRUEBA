@@ -74,7 +74,7 @@ async function createAndCharge(tx, user, { titularId, acompanantes = [], membres
   const p = await pricing(tx, membership, { promocionId, empAutorizaId });
   const { total, ...values } = p;
   const ins = await tx.inscripcion.create({ data: { membresiaId: membership.id, empleadoId: user.empleadoId, fechaInicio: asDate(start), fechaFin: membership.tipo === 'T' ? planEnd(start, membership) : null, ingresosTotal: membership.tipo === 'I' ? membership.numIngresos : null, ...values, canal: 'L', estado: 'P', inscripcionClientes: { create: [{ clienteId: titularId, esTitular: 'S' }, ...acompanantes.map((clienteId) => ({ clienteId, esTitular: 'N' }))] } } });
-  await registerPayments(tx, { pagos, total, inscripcionId: ins.id, empleadoId: user.empleadoId, concepto: `Inscripción ${ins.id} (${membership.nombre})` });
+  await registerPayments(tx, { pagos, total, inscripcionId: ins.id, empleadoId: user.empleadoId, clienteId: titularId, concepto: `Inscripción ${ins.id} (${membership.nombre})` });
   await tx.inscripcion.update({ where: { id: ins.id }, data: { estado: 'A' } });
   return ins.id;
 }
@@ -97,7 +97,7 @@ export async function chargePending(user, id, { pagos }) {
       // Si la fecha de inicio ya pasó, se corre al día de hoy para no perder días pagados.
       await tx.inscripcion.update({ where: { id }, data: { fechaInicio: todayDate(), fechaFin: planEnd(localToday(), ins.membresiaIdRef1) } });
     }
-    await registerPayments(tx, { pagos, total: conIva(ins.valor, ins.porcentajeIva), inscripcionId: id, empleadoId: user.empleadoId, concepto: `Inscripción web ${id} (${ins.membresiaIdRef1.nombre})` });
+    await registerPayments(tx, { pagos, total: conIva(ins.valor, ins.porcentajeIva), inscripcionId: id, empleadoId: user.empleadoId, clienteId: ins.inscripcionClientes.find((c) => c.esTitular === 'S').clienteId, concepto: `Inscripción web ${id} (${ins.membresiaIdRef1.nombre})` });
     await tx.inscripcion.update({ where: { id }, data: { estado: 'A', empleadoId: ins.empleadoId ?? user.empleadoId } });
     return id;
   });

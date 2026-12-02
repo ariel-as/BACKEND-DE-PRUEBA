@@ -6,6 +6,7 @@ import { localToday, localTime, asDate, todayDate, dateStr } from '../utils/date
 // ---- Caja (BACKEND_FASE2 4.9) ----
 // Un turno de caja es una fila de cuadre_turno por turno y fecha; queda abierto mientras efectivoContado sea nulo.
 
+const CONSUMIDOR_FINAL = '9999999999';
 const NO_CAJA = 'Abre la caja del turno antes de cobrar';
 const inHours = (t, hora) => t.horaInicio <= hora && hora < t.horaFin;
 
@@ -21,28 +22,46 @@ export async function openShiftFor(tx) {
 }
 
 // Valida la lista de pagos: uno o dos (EF y/o TR), referencia en TR y suma exacta al total.
+// A1: además acepta pagos con nota de crédito ({ metodoPago|metodoPagoId: 'NC', notaCreditoId, monto }), combinables con EF/TR.
 export function checkPayments(pagos, total) {
   const expected = r2(total);
-  if (!Array.isArray(pagos) || pagos.length < 1 || pagos.length > 2) throw new ApiError(400, `Envía uno o dos pagos que sumen ${expected.toFixed(2)}.`);
-  if (pagos.length === 2 && pagos[0].metodoPago === pagos[1].metodoPago) throw new ApiError(400, 'Con dos pagos, uno es en efectivo y otro por transferencia.');
+  const metodo = (p) => p?.metodoPago ?? p?.metodoPagoId;
+  const withNc = Array.isArray(pagos) && pagos.some((p) => metodo(p) === 'NC');
+  if (!Array.isArray(pagos) || pagos.length < 1 || pagos.length > (withNc ? 3 : 2)) throw new ApiError(400, `Envía uno o dos pagos que sumen ${expected.toFixed(2)}.`);
+  const cash = pagos.filter((p) => metodo(p) !== 'NC');
+  if (cash.length === 2 && metodo(cash[0]) === metodo(cash[1])) throw new ApiError(400, 'Con dos pagos, uno es en efectivo y otro por transferencia.');
   for (const p of pagos) {
-    if (!['EF', 'TR'].includes(p.metodoPago)) throw new ApiError(400, 'El método de pago debe ser EF o TR.');
+    if (!['EF', 'TR', 'NC'].includes(metodo(p))) throw new ApiError(400, 'El método de pago debe ser EF o TR.');
     if (!(dec(p.monto).gt(0))) throw new ApiError(400, 'El monto de cada pago debe ser mayor que cero.');
-    if (p.metodoPago === 'TR' && !String(p.referencia || '').trim()) throw new ApiError(400, 'La referencia es obligatoria en los pagos por transferencia.');
+    if (metodo(p) === 'TR' && !String(p.referencia || '').trim()) throw new ApiError(400, 'La referencia es obligatoria en los pagos por transferencia.');
+    if (metodo(p) === 'NC' && !(Number.isInteger(Number(p.notaCreditoId)) && Number(p.notaCreditoId) > 0)) throw new ApiError(400, 'Indica la nota de crédito con la que se paga.');
   }
   const paid = sum(pagos.map((p) => r2(p.monto)));
   if (!paid.eq(expected)) throw new ApiError(400, `El pago debe ser exactamente el total: ${expected.toFixed(2)}. Recibido: ${paid.toFixed(2)}.`);
-  return pagos.map((p) => ({ metodoPagoId: p.metodoPago, monto: r2(p.monto), referencia: p.metodoPago === 'TR' ? String(p.referencia).trim() : (p.referencia ? String(p.referencia).trim() : null) }));
+  return pagos.map((p) => ({ metodoPagoId: metodo(p), monto: r2(p.monto), referencia: metodo(p) === 'TR' ? String(p.referencia).trim() : (p.referencia ? String(p.referencia).trim() : null), ...(metodo(p) === 'NC' ? { notaCreditoId: Number(p.notaCreditoId) } : {}) }));
+}
+
+// A1: descuenta el saldo de una nota de crédito de cliente (FOR UPDATE). Sin movimiento de caja.
+async function useCreditNote(tx, { notaCreditoId, monto, clienteId }) {
+  await tx.$queryRaw`SELECT ncr_codigo FROM nota_credito WHERE ncr_codigo = ${notaCreditoId} FOR UPDATE`;
+  const nota = await tx.notaCredito.findUnique({ where: { id: notaCreditoId } });
+  if (!nota || nota.tipo !== 'C') throw new ApiError(404, 'No se encontró la nota de crédito.');
+  if (nota.clienteId !== clienteId && nota.clienteId !== CONSUMIDOR_FINAL) throw new ApiError(409, 'La nota de crédito pertenece a otro cliente.');
+  if (nota.estado !== 'E') throw new ApiError(409, 'La nota de crédito no está emitida o ya no tiene saldo.');
+  if (dec(nota.saldo).lt(monto)) throw new ApiError(409, `La nota de crédito tiene un saldo de ${r2(nota.saldo).toFixed(2)}.`);
+  const saldo = r2(dec(nota.saldo).minus(monto));
+  await tx.notaCredito.update({ where: { id: nota.id }, data: { saldo, estado: saldo.gt(0) ? 'E' : 'U' } });
 }
 
 // Registra los pagos de una venta o inscripción y su ingreso ING en el turno abierto.
-export async function registerPayments(tx, { pagos, total, ventaId = null, inscripcionId = null, empleadoId, concepto }) {
+export async function registerPayments(tx, { pagos, total, ventaId = null, inscripcionId = null, empleadoId, concepto, clienteId = CONSUMIDOR_FINAL }) {
   const rows = checkPayments(pagos, total);
-  const shift = await openShiftFor(tx);
+  const shift = rows.some((p) => p.metodoPagoId !== 'NC') ? await openShiftFor(tx) : null;
   const created = [];
   for (const p of rows) {
+    if (p.metodoPagoId === 'NC') await useCreditNote(tx, { notaCreditoId: p.notaCreditoId, monto: p.monto, clienteId });
     const pago = await tx.pago.create({ data: { ...p, ventaId, inscripcionId, empleadoId, fecha: todayDate(), estado: 'V' } });
-    await tx.movimientoCaja.create({ data: { cuadreTurnoId: shift.id, tipoMovimientoId: 'ING', pagoId: pago.id, empleadoId, concepto: `${concepto} (${p.metodoPagoId})`, monto: p.monto } });
+    if (p.metodoPagoId !== 'NC') await tx.movimientoCaja.create({ data: { cuadreTurnoId: shift.id, tipoMovimientoId: 'ING', pagoId: pago.id, empleadoId, concepto: `${concepto} (${p.metodoPagoId})`, monto: p.monto } });
     created.push(pago);
   }
   return created;
@@ -55,12 +74,19 @@ export async function registerCommissionIncome(tx, { comision, empleadoId, conce
 }
 
 // Anula los pagos vigentes y registra la devolución DEV de cada uno por el mismo monto.
+// A1: un pago con nota de crédito devuelve el saldo a la nota, sin movimiento de caja.
 export async function refundPayments(tx, { where, empleadoId, concepto }) {
   const pagos = await tx.pago.findMany({ where: { ...where, estado: 'V' } });
   if (!pagos.length) return [];
-  const shift = await openShiftFor(tx);
+  const shift = pagos.some((p) => p.metodoPagoId !== 'NC') ? await openShiftFor(tx) : null;
   for (const p of pagos) {
     await tx.pago.update({ where: { id: p.id }, data: { estado: 'A' } });
+    if (p.metodoPagoId === 'NC') {
+      await tx.$queryRaw`SELECT ncr_codigo FROM nota_credito WHERE ncr_codigo = ${p.notaCreditoId} FOR UPDATE`;
+      const nota = await tx.notaCredito.findUnique({ where: { id: p.notaCreditoId } });
+      await tx.notaCredito.update({ where: { id: nota.id }, data: { saldo: r2(dec(nota.saldo).plus(p.monto)), estado: nota.estado === 'X' ? 'X' : 'E' } });
+      continue;
+    }
     await tx.movimientoCaja.create({ data: { cuadreTurnoId: shift.id, tipoMovimientoId: 'DEV', pagoId: p.id, empleadoId, concepto: `${concepto} (${p.metodoPagoId})`, monto: p.monto } });
   }
   return pagos;

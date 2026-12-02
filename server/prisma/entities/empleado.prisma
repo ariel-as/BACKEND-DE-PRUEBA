@@ -35,5 +35,6 @@ model Empleado {
   cierreCajas CierreCaja[] @relation("Empleado_CierreCaja_1")
   notificacions Notificacion[] @relation("Empleado_Notificacion_1")
   mensajeContactos MensajeContacto[] @relation("Empleado_MensajeContacto_1")
+  notasCredito NotaCredito[] @relation("Empleado_NotaCredito_1")
   @@map("empleado")
 }

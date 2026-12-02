@@ -28,5 +28,6 @@ model Producto {
   detalles PedidoDetalle[] @relation("Producto_PedidoDetalle_1")
   detalleVentas DetalleVenta[] @relation("Producto_DetalleVenta_1")
   notificacions Notificacion[] @relation("Producto_Notificacion_1")
+  notaCreditoDetalles NotaCreditoDetalle[] @relation("Producto_NotaCreditoDetalle_1")
   @@map("producto")
 }

@@ -13,5 +13,7 @@ model Pago {
   inscripcionIdRef1 Inscripcion? @relation("Inscripcion_Pago_1", fields: [inscripcionId], references: [id])
   empleadoIdRef1 Empleado @relation("Empleado_Pago_1", fields: [empleadoId], references: [id])
   movimientoCajas MovimientoCaja[] @relation("Pago_MovimientoCaja_1")
+  notaCreditoId Int? @db.Integer @map("ncr_codigo")
+  notaCredito NotaCredito? @relation("NotaCredito_Pago_1", fields: [notaCreditoId], references: [id])
   @@map("pago")
 }

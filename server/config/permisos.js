@@ -7,7 +7,7 @@ export const PERMISOS_POR_ROL = {
     'inscripciones:leer', 'inscripciones:gestionar',
     'entradas:gestionar', 'aforo:ver', 'clases:leer', 'rutinas:leer',
     'aliados:leer', 'aliados:cobrar', 'inventario:leer',
-    'pedidos:leer', 'pedidos:gestionar', 'ventas:leer', 'ventas:crear',
+    'pedidos:leer', 'pedidos:gestionar', 'ventas:leer', 'ventas:crear', 'ventas:devolver',
     'facturas:leer', 'facturas:generar', 'caja:operar', 'caja:leer',
     'mensajes:gestionar', 'reportes:clientes', 'reportes:entradas'
   ],

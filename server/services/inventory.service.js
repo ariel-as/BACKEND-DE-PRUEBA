@@ -1,6 +1,6 @@
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../utils/ApiError.js';
-import { dec, r2, r4 } from '../utils/money.js';
+import { dec, r2, r4, Decimal } from '../utils/money.js';
 import { localToday, asDate, dateStr, addDays, daysBetween } from '../utils/dates.js';
 
 const localDate=(value)=>value?asDate(value):null;
@@ -165,3 +165,29 @@ export async function inventoryAlerts(){
   return {porCaducar,caducadosConUnidades,sinStockYMinimo,conteos:{lotesPorCaducar:porCaducar.length,lotesCaducados:caducadosConUnidades.length,productosSinStock:sinStockYMinimo.length}};
 }
 export const inventoryAlertCounts=async()=>(await inventoryAlerts()).conteos;
+// A1: devolución de cliente (DCL) al costo promedio; crea su lote como cualquier entrada.
+export async function registerCustomerReturn(tx,{productId,quantity,employeeId,observation,expiry}){return recordMove(tx,{productId,quantity,type:'DCL',employeeId,observation,expiry});}
+// A1: salida de un lote concreto (DPR al costo del lote, o reverso de una DCL). Bloquea producto y lote.
+export async function exitFromLot(tx,{loteId,quantity,type,employeeId,observation,atLotCost=false}){
+  const lot0=await tx.loteProducto.findUnique({where:{id:loteId}});if(!lot0)throw new ApiError(404,'Lote no encontrado.');
+  await lockProduct(tx,lot0.productoId);await tx.$queryRaw`SELECT lot_codigo FROM lote_producto WHERE lot_codigo = ${loteId} FOR UPDATE`;
+  const lot=await tx.loteProducto.findUnique({where:{id:loteId}}),product=await tx.producto.findUnique({where:{id:lot.productoId}});
+  if(quantity>lot.cantidadDisponible||quantity>product.stock)throw new ApiError(409,`Del lote ${loteId} quedan ${Math.min(lot.cantidadDisponible,product.stock)} unidades disponibles.`,[{productoId:product.id,nombre:product.nombre,loteId,disponible:lot.cantidadDisponible}]);
+  const avg=dec(product.costoPromedio),unit=atLotCost?dec(lot.costoUnit):avg,stock=product.stock-quantity;
+  const value=r2(Decimal.max(dec(0),avg.times(product.stock).minus(unit.times(quantity)))),newAvg=stock?r4(value.div(stock)):avg;
+  const left=lot.cantidadDisponible-quantity;
+  await tx.loteProducto.update({where:{id:lot.id},data:{cantidadDisponible:left,estado:left===0?'A':lot.estado}});
+  await tx.kardex.create({data:{loteProductoId:lot.id,tipoMovimientoId:type,empleadoId:employeeId,fecha:new Date(),cantidad:quantity,costoUnit:r4(unit),saldoCantidad:stock,costoPromedio:newAvg,saldoValor:r2(newAvg.times(stock)),observacion:observation}});
+  await tx.producto.update({where:{id:product.id},data:{stock,costoPromedio:newAvg}});
+  return {loteProductoId:lot.id,costoUnit:r4(unit)};
+}
+// A1: reingreso a un lote concreto al costo del lote (reverso de una DPR).
+export async function returnIntoLot(tx,{loteId,quantity,type,employeeId,observation}){
+  const lot0=await tx.loteProducto.findUnique({where:{id:loteId}});if(!lot0)throw new ApiError(404,'Lote no encontrado.');
+  await lockProduct(tx,lot0.productoId);await tx.$queryRaw`SELECT lot_codigo FROM lote_producto WHERE lot_codigo = ${loteId} FOR UPDATE`;
+  const lot=await tx.loteProducto.findUnique({where:{id:loteId}}),product=await tx.producto.findUnique({where:{id:lot.productoId}});
+  const unit=dec(lot.costoUnit),stock=product.stock+quantity,avg=r4(dec(product.costoPromedio).times(product.stock).plus(unit.times(quantity)).div(stock)),left=lot.cantidadDisponible+quantity;
+  await tx.loteProducto.update({where:{id:lot.id},data:{cantidadDisponible:left,estado:lot.estado==='A'?'D':lot.estado}});
+  await tx.kardex.create({data:{loteProductoId:lot.id,tipoMovimientoId:type,empleadoId:employeeId,fecha:new Date(),cantidad:quantity,costoUnit:r4(unit),saldoCantidad:stock,costoPromedio:avg,saldoValor:r2(avg.times(stock)),observacion:observation}});
+  await tx.producto.update({where:{id:product.id},data:{stock,costoPromedio:avg}});
+}
