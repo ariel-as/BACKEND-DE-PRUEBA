@@ -107,6 +107,7 @@ Un lote `D` con `fechaCaducidad` pasada aún no está dado de baja: cuenta en `s
 - Nueva: `server/tests/ronda2.test.js` (R2-B1, R2-B2/R2-B3 y R2-B4).
 - No se cambió ninguna prueba existente.
 - `npm test` completo en una base vacía con `prisma migrate deploy` y el seed (como el CI): **167 pruebas, 167 pasan, 0 fallan**.
+- CI de GitHub Actions en `main` (commit `b1af712`): **success**, verificado con la API pública de GitHub.
 
 ## Observaciones (no tocadas)
 
