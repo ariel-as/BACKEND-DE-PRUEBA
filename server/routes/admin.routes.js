@@ -155,7 +155,7 @@ router.patch('/admin/compras/:id/anular', ...auth('compras:gestionar'), validate
 router.post('/admin/compras/:id/recepciones', ...auth('compras:gestionar'), requireEmployee, validated(receptionRules), wrap(purchases.receive));
 
 // A2: catálogo del proveedor
-const provParam = param('id').isString().isLength({ min: 10, max: 13 }).withMessage('Indica el proveedor.');
+const provParam = param('id').matches(/^\d{10}(\d{3})?$/).withMessage('La cédula tiene 10 dígitos y el RUC 13');
 const catalogParams = [provParam, param('productoId').isString().isLength({ min: 1, max: 13 })];
 router.get('/admin/proveedores/:id/productos', ...auth('compras:leer', 'compras:gestionar'), validated([provParam]), wrap(purchases.catalog));
 router.put('/admin/proveedores/:id/productos/:productoId', ...auth('compras:gestionar'), validated([...catalogParams, body('costoUnit').isFloat({ min: 0 }).withMessage('El costo pactado es un número igual o mayor que cero.'), body('codigoProveedor').optional({ values: 'null' }).isString().trim().isLength({ max: 30 }), body('cantidadMinima').optional({ values: 'null' }).isInt({ min: 1 }).withMessage('La cantidad mínima es un entero positivo.').toInt(), body('estado').optional().isIn(['A', 'I']), exact()]), wrap(purchases.upsertCatalog));
