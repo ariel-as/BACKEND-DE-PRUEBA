@@ -2,12 +2,12 @@ import { productRepository } from '../models/product.repository.js';
 import { pagination, pageResult } from '../utils/pagination.js';
 import { ApiError } from '../utils/ApiError.js';
 import { conIva, num, num4, dec } from '../utils/money.js';
-import { createProduct, updateProduct, deactivateProduct, salidaInfo, proximasCaducidades, caducidadDe, createFromSupplier as createFromSupplierService } from '../services/inventory.service.js';
+import { createProduct, updateProduct, deactivateProduct, salidaInfo, proximasCaducidades, caducidadDe, stockVendible, createFromSupplier as createFromSupplierService } from '../services/inventory.service.js';
 
 const gymIva = async () => (await productRepository.gym())?.porcentajeIva ?? 0;
 function dto(p, gymPct) {
   const iva = p.pagaIva === 'S' ? num(gymPct) : 0;
-  return { id: p.id, nombre: p.nombre, descripcion: p.descripcion, imagenUrl: p.imagenUrl ?? null, categoriaId: p.categoriaId, categoria: p.categoria?.descripcion, unidadMedidaId: p.unidadMedidaId, contenido: p.contenido == null ? null : Number(p.contenido), talla: p.talla, precio: num(p.precioVenta), porcentajeIva: iva, precioConIva: num(conIva(p.precioVenta, iva)), stock: p.stock, disponible: p.estado === 'A' && p.stock > 0, ...salidaInfo(p), createdAt: p.fechaCreacion };
+  return { id: p.id, nombre: p.nombre, descripcion: p.descripcion, imagenUrl: p.imagenUrl ?? null, categoriaId: p.categoriaId, categoria: p.categoria?.descripcion, unidadMedidaId: p.unidadMedidaId, contenido: p.contenido == null ? null : Number(p.contenido), talla: p.talla, precio: num(p.precioVenta), porcentajeIva: iva, precioConIva: num(conIva(p.precioVenta, iva)), stock: p.stock, ...(p.loteProductos || p.esContable !== 'S' ? { stockVendible: stockVendible(p) } : {}), disponible: p.estado === 'A' && (p.loteProductos || p.esContable !== 'S' ? stockVendible(p) : p.stock) > 0, ...salidaInfo(p), createdAt: p.fechaCreacion };
 }
 const adminDto = (p, pct, exp = {}) => ({ ...dto(p, pct), stockMin: p.stockMin, costoPromedio: num4(p.costoPromedio), pagaIva: p.pagaIva, esContable: p.esContable, diasAlertaCad: p.diasAlertaCad, publicarWeb: p.publicarWeb, estado: p.estado, proximaCaducidad: exp.proximaCaducidad ?? null, diasParaCaducar: exp.diasParaCaducar ?? null, ...(p.productoProveedors ? { revisarPrecio: revisarPrecio(p) } : {}) });
 // A3: true si el precio de venta sin IVA es menor o igual al costo (el promedio, o el pactado más alto si aún no hay stock).
