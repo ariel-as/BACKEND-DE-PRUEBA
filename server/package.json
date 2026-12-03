@@ -12,6 +12,7 @@
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
     "db:deploy": "prisma migrate deploy",
+    "datos:demo": "node scripts/datos-demo.js",
     "validate": "prisma validate",
     "audit": "npm audit --audit-level=high",
     "test": "node --test --test-concurrency=1",
