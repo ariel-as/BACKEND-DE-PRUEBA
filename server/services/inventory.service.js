@@ -198,7 +198,7 @@ export async function createFromSupplier(proveedorId,body){
   for(const key of ['precio','stock','fechaCaducidad','motivoAjuste'])if(rest[key]!==undefined)throw new ApiError(400,`El campo ${key} no está permitido.`);
   const cost=Number(costoUnit);if(!Number.isFinite(cost)||cost<0)throw new ApiError(400,'El costo pactado es un número igual o mayor que cero.');
   if(cantidadMinima!=null&&!(Number.isInteger(Number(cantidadMinima))&&Number(cantidadMinima)>0))throw new ApiError(400,'La cantidad mínima es un entero positivo.');
-  const data=validateProduct({...rest,precio:r2(cost).toFixed(2),publicarWeb:'N',estado:'A'},true);
+  const data=validateProduct({stockMin:0,...rest,precio:r2(cost).toFixed(2),publicarWeb:'N',estado:'A'},true);
   return prisma.$transaction(async tx=>{
     if(!await tx.proveedor.findUnique({where:{id:proveedorId}}))throw new ApiError(404,'No se encontró el proveedor.');
     let id=rest.id;if(!id){const found=await tx.producto.findMany({where:{id:{startsWith:'PF'}},select:{id:true}});id=`PF${String(Math.max(0,...found.map(x=>Number(x.id.slice(2))||0))+1).padStart(4,'0')}`;}
