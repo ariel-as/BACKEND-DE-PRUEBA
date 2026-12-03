@@ -773,3 +773,29 @@ Authorization: Bearer {{loginAdmin.response.body.token}}
 Content-Type: application/json
 
 { "nombre": "Shaker 700 ml", "categoriaId": "ACC", "pagaIva": "S", "esContable": "S", "controlaCaducidad": "N", "stockMin": 2, "costoUnit": 3.1, "codigoProveedor": "SHK-700", "cantidadMinima": 12 }
+
+### R2-B1 Producto desde el proveedor sin stockMin (queda en 0)
+POST {{base}}/admin/proveedores/1790000000001/productos/nuevo
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "nombre": "Toalla deportiva", "categoriaId": "ACC", "pagaIva": "S", "esContable": "S", "controlaCaducidad": "N", "costoUnit": 4 }
+
+### R2-B2 Proveedor con id inválido (400)
+GET {{base}}/admin/proveedores/PR001/productos
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### R2-B3 Meta con opciones y patrón
+GET {{base}}/admin/tablas/cliente/meta
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### R2-B2 y R2-B3 Crear proveedor con id inválido (400)
+POST {{base}}/admin/tablas/proveedor
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{ "id": "PR001", "nombre": "Proveedor", "telefono": "0999999999" }
+
+### R2-B4 Producto con stockVendible
+GET {{base}}/admin/productos/PF0001
+Authorization: Bearer {{loginAdmin.response.body.token}}

@@ -66,6 +66,19 @@ Los permisos por rol viven en un solo archivo, `config/permisos.js` (matriz de l
 
 Las formas exactas de respuesta están en `../RESULTADOS_CORRECCIONES_GENERALES_BACKEND.md`.
 
+### Ronda 2 backend
+
+| Ruta | Cambio |
+|---|---|
+| `POST /admin/proveedores/:id/productos/nuevo` | `stockMin` es opcional; si no llega, queda en 0 |
+| Rutas `/admin/proveedores/:id/...` | El id debe ser cédula (10 dígitos) o RUC (13): 400 "La cédula tiene 10 dígitos y el RUC 13" |
+| `GET /admin/tablas/:tabla/meta` | Cada columna puede traer `opciones: [{ valor, texto }]` y `patron: { regex, mensaje }` (configurados en `config/campos-tabla.js`) |
+| `POST`/`PUT /admin/tablas/:tabla` | Validan esas opciones y patrones: 400 con `detalles: [{ campo, mensaje }]` |
+| `GET /productos`, `GET /productos/:id`, `GET /admin/productos`, `GET /admin/productos/:id` | Nuevo campo `stockVendible` (lotes `D` no vencidos); `disponible` usa `stockVendible > 0` |
+| Pedidos, cotización y ventas | Validan contra `stockVendible`; el 409 trae el `disponible` vendible |
+
+Las formas exactas están en `../RESULTADOS_RONDA2_BACKEND.md`.
+
 El resumen por sección, ejemplos de respuesta, precios con IVA y resultados de pruebas están en `../RESULTADOS_FASE3.md`. El detalle de estas correcciones está en `../RESULTADOS_CORRECCIONES_FASE3.md`.
 
 Envía el token con `Authorization: Bearer <token>`. Los errores usan `{ status, mensaje, correlationId, detalles? }`. El body de login que usa el frontend es `{ "correo": "...", "contrasena": "..." }`.
