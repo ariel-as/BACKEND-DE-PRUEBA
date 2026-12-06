@@ -1,4 +1,4 @@
-import { body, query, exact, exactQuery, idParam, fecha } from './index.js';
+import { body, query, exact, idParam, fecha } from './index.js';
 
 const id = (field) => body(field).isInt({ min: 1 }).withMessage(`${field} debe ser un entero positivo.`).toInt();
 const texto = (field, max) => body(field).optional({ values: 'null' }).isString().trim().isLength({ max }).withMessage(`${field} es demasiado largo.`);

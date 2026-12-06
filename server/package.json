@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "lint": "eslint .",
     "dev": "nodemon server.js",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
@@ -34,6 +35,9 @@
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "nodemon": "^3.1.10",
     "prisma": "6.19.0",
     "supertest": "^7.1.4"

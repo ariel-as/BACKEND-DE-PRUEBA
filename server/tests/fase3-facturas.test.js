@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tokens, api, ensureShift } from './helpers.js';
-import { prisma } from '../config/prisma.js';
 import { digitoVerificador } from '../services/invoice.service.js';
 
 test('fase 3 §4: facturas emitidas al generarlas y pendientes', async (t) => {

@@ -35,6 +35,8 @@ jobs:
         run: npm run db:generate
       - name: Validar esquema Prisma
         run: npm run validate
+      - name: Análisis estático (ESLint)
+        run: npm run lint
       - name: Auditar dependencias
         run: npm run audit
 
