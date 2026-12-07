@@ -16,7 +16,7 @@ app.use(correlation);
 app.use(helmet());
 app.get('/', (_req,res)=>res.json({servicio:'Planeta Fitness API',version:'v1',estado:'ok',rutas:{salud:'/salud',api:'/api/v1',documentacion:'Consulta README.md y pruebas.http'}}));
 app.use(corsMiddleware);
-app.use(rateLimit({windowMs:env.rateWindowMs,limit:env.rateMax,standardHeaders:'draft-8',legacyHeaders:false,handler:(_req,_res,next)=>next(new ApiError(429,'Se alcanzó el límite de solicitudes.'))}));
+app.use(rateLimit({windowMs:env.rateWindowMs,limit:env.rateMax,standardHeaders:'draft-8',legacyHeaders:false,skip:(req)=>req.method==='OPTIONS',handler:(_req,_res,next)=>next(new ApiError(429,'Se alcanzó el límite de solicitudes.'))}));
 app.use(requireJson);
 app.use(express.json({limit:env.jsonLimit}));
 app.use(sanitize);
