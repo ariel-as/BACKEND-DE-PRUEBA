@@ -14,6 +14,7 @@
     "db:reset": "prisma migrate reset",
     "db:deploy": "prisma migrate deploy",
     "datos:demo": "node scripts/datos-demo.js",
+    "datos:vencer": "node scripts/inscripciones-por-vencer.js",
     "validate": "prisma validate",
     "audit": "npm audit --audit-level=high",
     "test": "node --test --test-concurrency=1",
