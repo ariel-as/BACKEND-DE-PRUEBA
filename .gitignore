@@ -1,0 +1,7 @@
+# Instrucciones locales (no versionadas)
+BACK_*.md
+AUDITORIA_*.md
+CORRECCIONES_*.md
+RONDA*_*.md
+DATOS_DEMO_*.md
+evidencias-*/

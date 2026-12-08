@@ -217,7 +217,7 @@ DATABASE_URL="$RENDER_DATABASE_URL" npm run reparar:pedidos -- --aplicar # aplic
 - Contra la base de Render, aplícalo solo con autorización del equipo.
 - El script solo necesita `DATABASE_URL` (no carga `config/env.js`). La que se pasa en la línea de comandos tiene prioridad sobre la del `.env` local.
 - Al terminar, el script verifica que el stock de cada producto sea igual a la suma de sus lotes disponibles.
-- Hasta hoy solo se corrió en modo de prueba sobre la base local (resultados en `RESULTADOS_BACKEND_FASE2.md`).
+- Hasta hoy solo se corrió en modo de prueba sobre la base local (resultados en `desarrollo/RESULTADOS_BACKEND_FASE2.md`).
 
 ### 8.4 Poner o cambiar TAREAS_TOKEN
 

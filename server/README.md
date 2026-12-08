@@ -64,7 +64,7 @@ Los permisos por rol viven en un solo archivo, `config/permisos.js` (matriz de l
 | `POST /admin/proveedores/:id/productos/nuevo` | `inventario:gestionar` y `compras:gestionar` | Crea el producto con stock 0, sin publicar y precio igual al costo pactado, y lo agrega al catálogo |
 | `GET /admin/productos`, `GET /admin/productos/:id` | `inventario:leer` | Nuevo campo calculado `revisarPrecio` |
 
-Las formas exactas de respuesta están en `../RESULTADOS_CORRECCIONES_GENERALES_BACKEND.md`.
+Las formas exactas de respuesta están en `../docs/desarrollo/RESULTADOS_CORRECCIONES_GENERALES_BACKEND.md`.
 
 ### Ronda 2 backend
 
@@ -77,9 +77,9 @@ Las formas exactas de respuesta están en `../RESULTADOS_CORRECCIONES_GENERALES_
 | `GET /productos`, `GET /productos/:id`, `GET /admin/productos`, `GET /admin/productos/:id` | Nuevo campo `stockVendible` (lotes `D` no vencidos); `disponible` usa `stockVendible > 0` |
 | Pedidos, cotización y ventas | Validan contra `stockVendible`; el 409 trae el `disponible` vendible |
 
-Las formas exactas están en `../RESULTADOS_RONDA2_BACKEND.md`.
+Las formas exactas están en `../docs/desarrollo/RESULTADOS_RONDA2_BACKEND.md`.
 
-El resumen por sección, ejemplos de respuesta, precios con IVA y resultados de pruebas están en `../RESULTADOS_FASE3.md`. El detalle de estas correcciones está en `../RESULTADOS_CORRECCIONES_FASE3.md`.
+El resumen por sección, ejemplos de respuesta, precios con IVA y resultados de pruebas están en `../docs/desarrollo/RESULTADOS_FASE3.md`. El detalle de estas correcciones está en `../docs/desarrollo/RESULTADOS_CORRECCIONES_FASE3.md`.
 
 Envía el token con `Authorization: Bearer <token>`. Los errores usan `{ status, mensaje, correlationId, detalles? }`. El body de login que usa el frontend es `{ "correo": "...", "contrasena": "..." }`.
 
