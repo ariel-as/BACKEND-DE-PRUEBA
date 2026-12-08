@@ -27,6 +27,7 @@ import * as messages from '../controllers/message.controller.js';
 import * as plans from '../controllers/public.controller.js';
 import * as creditNotes from '../controllers/credit-note.controller.js';
 import * as products from '../controllers/product.controller.js';
+import * as supplierPayments from '../controllers/supplier-payment.controller.js';
 
 // Rutas administrativas de la fase 2. Cada grupo usa permitir('grupo:accion') de config/permisos.js.
 const router = Router();
@@ -153,6 +154,12 @@ router.get('/admin/compras/:id', ...auth('compras:leer', 'compras:gestionar'), v
 router.patch('/admin/compras/:id/autorizar', ...auth('compras:gestionar'), requireActiveAdmin, validated([idParam()]), wrap(purchases.authorize));
 router.patch('/admin/compras/:id/anular', ...auth('compras:gestionar'), validated([idParam()]), wrap(purchases.annul));
 router.post('/admin/compras/:id/recepciones', ...auth('compras:gestionar'), requireEmployee, validated(receptionRules), wrap(purchases.receive));
+// Pagos a proveedores (cuentas por pagar)
+const supplierPaymentRules = [idParam(), body('monto').isFloat({ gt: 0 }).withMessage('El monto debe ser mayor que cero.').toFloat(), body('metodoPago').isIn(['EF', 'TR']).withMessage('El método de pago debe ser EF o TR.'), body('referencia').optional({ values: 'null' }).isString().trim().isLength({ max: 60 }).withMessage('La referencia tiene máximo 60 caracteres.'), body('referencia').if(body('metodoPago').equals('TR')).isString().trim().notEmpty().withMessage('La referencia es obligatoria en un pago por transferencia.'), texto('observacion', 200).optional({ values: 'null' }), exact()];
+const payableFilters = [query('page').optional().isInt({ min: 1 }).toInt(), query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit es un entero entre 1 y 100.').toInt(), query('proveedorId').optional().isString().isLength({ min: 10, max: 13 }), query('vencidas').optional().isIn(['S', 'N']).withMessage('vencidas debe ser S o N.')];
+router.get('/admin/compras/:id/pagos', ...auth('compras:leer', 'compras:gestionar', 'compras:pagar'), validated([idParam()]), wrap(supplierPayments.list));
+router.post('/admin/compras/:id/pagos', ...auth('compras:pagar'), requireEmployee, validated(supplierPaymentRules), wrap(supplierPayments.create));
+router.get('/admin/cuentas-por-pagar', ...auth('compras:leer', 'compras:pagar'), validated([...payableFilters, exactQuery(payableFilters)]), wrap(supplierPayments.payables));
 
 // A2: catálogo del proveedor
 const provParam = param('id').matches(/^\d{10}(\d{3})?$/).withMessage('La cédula tiene 10 dígitos y el RUC 13');
