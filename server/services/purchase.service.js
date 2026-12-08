@@ -4,6 +4,7 @@ import { dec, r2, sum } from '../utils/money.js';
 import { localToday, asDate, validDate } from '../utils/dates.js';
 import { receiveStock } from './inventory.service.js';
 import { checkAdminEmployee } from './enrollment.service.js';
+import { setDueDateIfMissing } from './supplier-payment.service.js';
 
 // ---- Órdenes de compra (BACKEND_FASE2 4.13) ----
 // P=Pendiente, A=Autorizada, M=Recibida parcialmente, R=Recibida completa, X=Anulada.
@@ -86,6 +87,7 @@ export async function receive(user, id, { items, observacion }) {
     }
     const completa = o.productoOrdenCompras.every((l) => recibido.get(l.productoId) >= l.cantidad);
     await tx.ordenCompra.update({ where: { id }, data: { estado: completa ? 'R' : 'M' } });
+    await setDueDateIfMissing(tx, id);
     return id;
   }, { timeout: 20000 });
 }

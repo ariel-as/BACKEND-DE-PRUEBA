@@ -31,6 +31,7 @@ model Empleado {
   facturas Factura[] @relation("Empleado_Factura_1")
   pagos Pago[] @relation("Empleado_Pago_1")
   movimientoCajas MovimientoCaja[] @relation("Empleado_MovimientoCaja_1")
+  pagosOrdenCompra PagoOrdenCompra[] @relation("Empleado_PagoOrdenCompra_1")
   cuadreTurnos CuadreTurno[] @relation("Empleado_CuadreTurno_1")
   cierreCajas CierreCaja[] @relation("Empleado_CierreCaja_1")
   notificacions Notificacion[] @relation("Empleado_Notificacion_1")

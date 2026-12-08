@@ -4,5 +4,6 @@ model MetodoPago {
   comisionAliados ComisionAliado[] @relation("MetodoPago_ComisionAliado_1")
   pedidos Pedido[] @relation("MetodoPago_Pedido_1")
   pagos Pago[] @relation("MetodoPago_Pago_1")
+  pagosOrdenCompra PagoOrdenCompra[] @relation("MetodoPago_PagoOrdenCompra_1")
   @@map("metodo_pago")
 }
