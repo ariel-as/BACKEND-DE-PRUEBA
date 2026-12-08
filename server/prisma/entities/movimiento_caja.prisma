@@ -13,6 +13,7 @@ model MovimientoCaja {
   tipoMovimientoIdRef1 TipoMovimiento @relation("TipoMovimiento_MovimientoCaja_1", fields: [tipoMovimientoId], references: [id])
   cuadreTurnoIdRef1 CuadreTurno @relation("CuadreTurno_MovimientoCaja_1", fields: [cuadreTurnoId], references: [id])
   empleadoIdRef1 Empleado @relation("Empleado_MovimientoCaja_1", fields: [empleadoId], references: [id])
+  pagoOrdenCompra PagoOrdenCompra? @relation("MovimientoCaja_PagoOrdenCompra_1")
   @@map("movimiento_caja")
   @@unique([pagoId, tipoMovimientoId])
 }

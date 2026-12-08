@@ -1,0 +1,17 @@
+model PagoOrdenCompra {
+  id Int @db.Integer @default(autoincrement()) @map("poc_numero") @id
+  ordenCompraId Int @db.Integer @map("orc_numero")
+  empleadoId String @db.VarChar(10) @map("emp_cedula")
+  fecha DateTime @db.Timestamp(6) @default(now()) @map("poc_fecha")
+  monto Decimal @db.Decimal(10, 2) @map("poc_monto")
+  metodoPagoId String @db.VarChar(3) @map("mpg_codigo")
+  referencia String? @db.VarChar(60) @map("poc_referencia")
+  observacion String? @db.VarChar(200) @map("poc_observacion")
+  movimientoCajaId Int? @db.Integer @unique @map("mcj_numero")
+  ordenCompra OrdenCompra @relation("OrdenCompra_PagoOrdenCompra_1", fields: [ordenCompraId], references: [id])
+  empleado Empleado @relation("Empleado_PagoOrdenCompra_1", fields: [empleadoId], references: [id])
+  metodoPago MetodoPago @relation("MetodoPago_PagoOrdenCompra_1", fields: [metodoPagoId], references: [id])
+  movimientoCaja MovimientoCaja? @relation("MovimientoCaja_PagoOrdenCompra_1", fields: [movimientoCajaId], references: [id], onDelete: SetNull)
+  @@index([ordenCompraId])
+  @@map("pago_orden_compra")
+}
