@@ -4,10 +4,8 @@ import request from 'supertest';
 import app from '../app.js';
 import { tokens, api, ensureShift, cedula } from './helpers.js';
 import { prisma } from '../config/prisma.js';
+import { localToday, addDays as mas, asDate as dia } from '../utils/dates.js';
 
-const hoy = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
-const mas = (s, n) => { const d = new Date(`${s}T12:00:00-05:00`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const dia = (s) => new Date(`${s}T12:00:00-05:00`);
 const digitos = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
 const detalleRutina = () => ({ editable: true, dias: [{ nombre: 'Día 1', ejercicios: [{ nombre: 'Sentadilla', grupo: 'Pierna', series: 3, repeticiones: 12, descanso: '60s', nota: 'Rodillas alineadas.' }] }] });
 
@@ -20,7 +18,7 @@ test('prioridad 3: asistencia, suspensiones, anulación, compras, rutinas, aliad
 
   await t.test('asistencia del personal: entrada, repetida, salida, permisos y reporte con atraso y falta', async () => {
     const REC = '1700000050';
-    await prisma.asistenciaEmpleado.deleteMany({ where: { empleadoId: REC, fecha: { in: [dia(hoy()), dia(mas(hoy(), -1)), dia(mas(hoy(), -2))] } } });
+    await prisma.asistenciaEmpleado.deleteMany({ where: { empleadoId: REC, fecha: { in: [dia(localToday()), dia(mas(localToday(), -1)), dia(mas(localToday(), -2))] } } });
     const e = await rec.post('/admin/personal/asistencia/entrada', {});
     assert.equal(e.status, 201, JSON.stringify(e.body)); assert.equal(e.body.empleadoId, REC);
     const again = await rec.post('/admin/personal/asistencia/entrada', {});
@@ -31,15 +29,15 @@ test('prioridad 3: asistencia, suspensiones, anulación, compras, rutinas, aliad
     assert.equal(s.status, 200); assert.ok(s.body.horaSalida);
     assert.equal((await rec.post('/admin/personal/asistencia/salida', {})).status, 409);
     // Ayer entró a las 07:00 con turno de 06:00 (60 minutos de atraso); anteayer no marcó.
-    await prisma.asistenciaEmpleado.create({ data: { empleadoId: REC, fecha: dia(mas(hoy(), -1)), horaEntrada: '07:00', horaSalida: '10:00' } });
+    await prisma.asistenciaEmpleado.create({ data: { empleadoId: REC, fecha: dia(mas(localToday(), -1)), horaEntrada: '07:00', horaSalida: '10:00' } });
     assert.equal((await rec.get('/admin/personal/asistencia')).status, 403);
     assert.equal((await ent.get('/admin/personal/asistencia')).status, 403);
-    const r = await con.get(`/admin/personal/asistencia?desde=${mas(hoy(), -2)}&hasta=${mas(hoy(), -1)}&empleadoId=${REC}`);
+    const r = await con.get(`/admin/personal/asistencia?desde=${mas(localToday(), -2)}&hasta=${mas(localToday(), -1)}&empleadoId=${REC}`);
     assert.equal(r.status, 200);
-    const fila = r.body.empleados[0], ayer = fila.detalle.find((d) => d.fecha === mas(hoy(), -1)), anteayer = fila.detalle.find((d) => d.fecha === mas(hoy(), -2));
+    const fila = r.body.empleados[0], ayer = fila.detalle.find((d) => d.fecha === mas(localToday(), -1)), anteayer = fila.detalle.find((d) => d.fecha === mas(localToday(), -2));
     if (ayer) { assert.equal(ayer.estado, 'atraso'); assert.equal(ayer.minutosAtraso, 60); }
     if (anteayer) assert.equal(anteayer.estado, 'falta');
-    const corr = await adm.patch(`/admin/personal/asistencia/${e.body.id}`, { horaEntrada: '06:00', observacion: 'Corrección' });
+    const corr = await adm.patch(`/admin/personal/asistencia/${e.body.id}`, { horaEntrada: '06:00', horaSalida: '10:00', observacion: 'Corrección' });
     assert.equal(corr.status, 200); assert.equal(corr.body.horaEntrada, '06:00');
   });
 
@@ -47,12 +45,12 @@ test('prioridad 3: asistencia, suspensiones, anulación, compras, rutinas, aliad
   await t.test('suspensión médica: suma días, sin solaparse, solo planes por tiempo; anularla resta los días (ADM)', async () => {
     mensual = await inscribir(a, 'MI1', 35);
     const fin = mensual.fechaFin;
-    const s = await rec.post(`/admin/inscripciones/${mensual.id}/suspensiones`, { fechaInicio: mas(hoy(), 1), fechaFin: mas(hoy(), 5), motivo: 'Esguince de tobillo', certificado: 'CERT-001' });
+    const s = await rec.post(`/admin/inscripciones/${mensual.id}/suspensiones`, { fechaInicio: mas(localToday(), 1), fechaFin: mas(localToday(), 5), motivo: 'Esguince de tobillo', certificado: 'CERT-001' });
     assert.equal(s.status, 201, JSON.stringify(s.body)); assert.equal(s.body.fechaFin, mas(fin, 5));
-    const choque = await rec.post(`/admin/inscripciones/${mensual.id}/suspensiones`, { fechaInicio: mas(hoy(), 3), fechaFin: mas(hoy(), 8), motivo: 'Otra lesión', certificado: 'CERT-002' });
+    const choque = await rec.post(`/admin/inscripciones/${mensual.id}/suspensiones`, { fechaInicio: mas(localToday(), 3), fechaFin: mas(localToday(), 8), motivo: 'Otra lesión', certificado: 'CERT-002' });
     assert.equal(choque.status, 409); assert.match(choque.body.mensaje, /Se cruza/);
     const tarjeta = await inscribir(b, 'TAR', 40);
-    assert.equal((await rec.post(`/admin/inscripciones/${tarjeta.id}/suspensiones`, { fechaInicio: mas(hoy(), 1), fechaFin: mas(hoy(), 2), motivo: 'Gripe fuerte', certificado: 'CERT-003' })).status, 409);
+    assert.equal((await rec.post(`/admin/inscripciones/${tarjeta.id}/suspensiones`, { fechaInicio: mas(localToday(), 1), fechaFin: mas(localToday(), 2), motivo: 'Gripe fuerte', certificado: 'CERT-003' })).status, 409);
     const susId = s.body.suspensiones[0].id;
     assert.equal((await rec.patch(`/admin/suspensiones/${susId}/anular`, { motivo: 'Certificado equivocado' })).status, 403);
     const x = await adm.patch(`/admin/suspensiones/${susId}/anular`, { motivo: 'Certificado equivocado' });
@@ -66,7 +64,7 @@ test('prioridad 3: asistencia, suspensiones, anulación, compras, rutinas, aliad
     const r1 = await adm.patch(`/admin/inscripciones/${usada.id}/anular`, { motivo: 'Cliente se arrepintió' });
     assert.equal(r1.status, 409); assert.match(r1.body.mensaje, /entrada/);
     const ins = await inscribir(a, 'MI2', 60);
-    assert.equal((await rec.post(`/admin/inscripciones/${ins.id}/suspensiones`, { fechaInicio: mas(hoy(), 2), fechaFin: mas(hoy(), 4), motivo: 'Reposo médico', certificado: 'CERT-010' })).status, 201);
+    assert.equal((await rec.post(`/admin/inscripciones/${ins.id}/suspensiones`, { fechaInicio: mas(localToday(), 2), fechaFin: mas(localToday(), 4), motivo: 'Reposo médico', certificado: 'CERT-010' })).status, 201);
     const f = await con.post('/admin/facturas', { inscripcionId: ins.id });
     assert.equal(f.status, 201, JSON.stringify(f.body));
     assert.equal(f.body.estado, 'E');

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tokens, api } from './helpers.js';
 import { prisma } from '../config/prisma.js';
-import { dateStr, daysBetween, localToday } from '../utils/dates.js';
+import { addDays, asDate, dateStr, daysBetween, localToday } from '../utils/dates.js';
 
-const iso = (days) => new Date(`${new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)}T12:00:00-05:00`);
+const iso = (days) => asDate(addDays(localToday(), days));
 
 test('fase 3 §1: tipo de inventario, filtros, alertas y reporte', async (t) => {
   const tk = await tokens(), adm = api(tk.ADM), rec = api(tk.REC), con = api(tk.CON), ent = api(tk.ENT);

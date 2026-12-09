@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../app.js';
+import { todayDate } from '../utils/dates.js';
 
 // Cuentas del seed por rol. Las contraseñas se pueden cambiar con las variables SEED_*.
 export const CUENTAS = {
@@ -34,8 +35,7 @@ export async function ensureShift(token) {
   const { prisma } = await import('../config/prisma.js');
   const actual = await api(token).get('/admin/caja/turnos/actual');
   if (actual.status === 200) return actual.body;
-  const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
-  const used = (await prisma.cuadreTurno.findMany({ where: { fecha: new Date(`${today}T12:00:00-05:00`) }, select: { turnoId: true } })).map((c) => c.turnoId);
+  const used = (await prisma.cuadreTurno.findMany({ where: { fecha: todayDate() }, select: { turnoId: true } })).map((c) => c.turnoId);
   let turno = await prisma.turno.findFirst({ where: { id: { notIn: used } }, orderBy: { id: 'asc' } });
   if (!turno) turno = await prisma.turno.create({ data: { id: `Z${Math.random().toString(36).slice(2, 4).toUpperCase()}`, descripcion: 'Turno de prueba', horaInicio: '00:00', horaFin: '23:59' } });
   const r = await api(token).post('/admin/caja/turnos', { turnoId: turno.id, saldoInicial: 20 });

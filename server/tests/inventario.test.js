@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tokens, api } from './helpers.js';
 import { prisma } from '../config/prisma.js';
+import { addDays, localToday } from '../utils/dates.js';
 
 test('inventario: recepción, ajustes, bajas, lotes y kárdex (4.13)', async (t) => {
   const tk = await tokens(), adm = api(tk.ADM), rec = api(tk.REC), con = api(tk.CON);
   const id = `PI${Date.now()}`.slice(0, 13);
-  const future = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10), soon = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  const future = addDays(localToday(), 200), soon = addDays(localToday(), 5);
   assert.equal((await adm.post('/productos', { id, nombre: 'Suplemento de inventario', categoriaId: 'SUP', precio: 20, stock: 0, stockMin: 2, pagaIva: 'S', esContable: 'S', controlaCaducidad: 'S', publicarWeb: 'N', estado: 'A' })).status, 201);
   let lote;
   await t.test('permisos: REC y CON leen; solo ADM registra movimientos', async () => {

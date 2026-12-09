@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tokens, api, ensureShift, cedula } from './helpers.js';
 import { prisma } from '../config/prisma.js';
+import { localToday } from '../utils/dates.js';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -12,7 +13,7 @@ test('control de entradas y aforo (4.7)', async (t) => {
   for (const [ced, nombre] of [[a, 'Ana'], [b, 'Beto'], [c, 'Carla']]) assert.equal((await rec.post('/admin/clientes', { cedula: ced, nombre, apellido: 'Entradas' })).status, 201);
   const inscribir = async (clienteId, membresiaId, monto) => { const r = await rec.post('/admin/inscripciones', { clienteId, membresiaId, pagos: [{ metodoPago: 'EF', monto }] }); assert.equal(r.status, 201, JSON.stringify(r.body)); return r.body; };
   // Fixtures: un horario de Boxeo para hoy y un plan sin clases que no es pase diario.
-  const hoy = DIAS[new Date(Date.now() - 5 * 3600000).getUTCDay()];
+  const hoy = DIAS[new Date(`${localToday()}T12:00:00Z`).getUTCDay()];
   const boxeo = await prisma.clase.findUnique({ where: { nombre: 'Boxeo' } });
   const horario = await prisma.horario.upsert({ where: { dia_horaInicio_horaFin: { dia: hoy, horaInicio: '00:01', horaFin: '23:58' } }, create: { dia: hoy, horaInicio: '00:01', horaFin: '23:58' }, update: {} });
   await prisma.claseHorario.upsert({ where: { claseId_horarioId: { claseId: boxeo.id, horarioId: horario.id } }, create: { claseId: boxeo.id, horarioId: horario.id, estado: 'A' }, update: { estado: 'A' } });

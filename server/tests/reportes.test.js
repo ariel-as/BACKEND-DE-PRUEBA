@@ -2,14 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tokens, api, ensureShift } from './helpers.js';
 import { prisma } from '../config/prisma.js';
+import { localToday } from '../utils/dates.js';
 
 test('reportes de prioridad 2 (4.16)', async (t) => {
   const tk = await tokens(), rec = api(tk.REC), con = api(tk.CON), ent = api(tk.ENT);
   await ensureShift(tk.REC);
   // Una venta en mostrador para que los reportes de ventas y ganancia tengan datos de hoy.
-  const venta = await rec.post('/admin/ventas', { items: [{ productoId: 'PF0001', cantidad: 1 }], pagos: [{ metodoPago: 'EF', monto: 0.01 }] });
-  const total = venta.status === 400 ? Number(venta.body.mensaje.match(/total: (\d+\.\d{2})/)?.[1]) : null;
-  if (total) assert.equal((await rec.post('/admin/ventas', { items: [{ productoId: 'PF0001', cantidad: 1 }], pagos: [{ metodoPago: 'EF', monto: total }] })).status, 201);
+  // Con cliente identificado: desde USD 50 no se puede vender a consumidor final.
+  const pedido = { clienteId: '1712345675', items: [{ productoId: 'PF0001', cantidad: 1 }] };
+  const cotizacion = await rec.post('/admin/ventas/cotizacion', pedido);
+  assert.equal(cotizacion.status, 200, JSON.stringify(cotizacion.body));
+  const venta = await rec.post('/admin/ventas', { ...pedido, pagos: [{ metodoPago: 'EF', monto: cotizacion.body.total }] });
+  assert.equal(venta.status, 201, JSON.stringify(venta.body));
 
   await t.test('permisos: REC ve clientes y entradas, no ventas; ENT no entra; CON ve todo', async () => {
     assert.equal((await rec.get('/admin/reportes/clientes')).status, 200);
@@ -30,7 +34,7 @@ test('reportes de prioridad 2 (4.16)', async (t) => {
     assert.equal(r.body.porHora.reduce((n, h) => n + h.entradas, 0), r.body.totalEntradas);
   });
   await t.test('ventas y ganancia de hoy cuadran con la base', async () => {
-    const hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+    const hoy = localToday();
     const v = await con.get(`/admin/reportes/ventas?desde=${hoy}&hasta=${hoy}`);
     assert.ok(v.body.porProducto.some((p) => p.productoId === 'PF0001' && p.canal === 'L'));
     const g = await con.get(`/admin/reportes/ganancia?desde=${hoy}&hasta=${hoy}`);

@@ -4,7 +4,7 @@ import request from 'supertest';
 import app from '../app.js';
 import { tokens, api, cedula, ensureShift } from './helpers.js';
 import { prisma } from '../config/prisma.js';
-import { dateStr } from '../utils/dates.js';
+import { dateStr, localToday } from '../utils/dates.js';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -42,7 +42,7 @@ test('correcciones fase 3 §2: pase diario sin cédula', async () => {
   assert.equal(pago.monto.toNumber(), 3);
   assert.equal(pago.movimientoCajas.length, 1);
   assert.equal(pago.movimientoCajas[0].tipoMovimientoId, 'ING');
-  const hoy = DIAS[new Date(Date.now() - 5 * 3600000).getUTCDay()];
+  const hoy = DIAS[new Date(`${localToday()}T12:00:00Z`).getUTCDay()];
   const boxeo = await prisma.clase.findUnique({ where: { nombre: 'Boxeo' } });
   const horario = await prisma.horario.upsert({ where: { dia_horaInicio_horaFin: { dia: hoy, horaInicio: '00:01', horaFin: '23:58' } }, create: { dia: hoy, horaInicio: '00:01', horaFin: '23:58' }, update: {} });
   await prisma.claseHorario.upsert({ where: { claseId_horarioId: { claseId: boxeo.id, horarioId: horario.id } }, create: { claseId: boxeo.id, horarioId: horario.id, estado: 'A' }, update: { estado: 'A' } });
