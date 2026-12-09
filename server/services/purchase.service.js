@@ -33,8 +33,9 @@ export async function createOrder(user, { proveedorId, fechaEntrega, items }) {
       const c = catalogo.find((x) => x.productoId === i.productoId);
       if (!c) throw new ApiError(409, `El producto ${productos.find((x) => x.id === i.productoId)?.nombre ?? i.productoId} no está en el catálogo del proveedor`);
       if (c.cantidadMinima && i.cantidad < c.cantidadMinima) errores.push({ campo: `items[${n}].cantidad`, mensaje: `La cantidad mínima de este producto con el proveedor es ${c.cantidadMinima}.` });
+      if (c.unidadesEmpaque > 1 && c.permiteSueltas === 'N' && i.cantidad % c.unidadesEmpaque !== 0) errores.push({ campo: `items[${n}].cantidad`, mensaje: `Este proveedor solo vende ${c.nombreEmpaque || 'empaques'} completos: múltiplos de ${c.unidadesEmpaque} unidades.` });
     });
-    if (errores.length) throw new ApiError(400, 'Hay líneas por debajo de la cantidad mínima del proveedor.', errores);
+    if (errores.length) throw new ApiError(400, errores.every((e) => e.mensaje.startsWith('La cantidad mínima')) ? 'Hay líneas por debajo de la cantidad mínima del proveedor.' : 'Hay líneas con cantidades que el proveedor no acepta.', errores);
     const lineas = items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, costoUnit: r2(catalogo.find((x) => x.productoId === i.productoId).costoUnit) }));
     const monto = r2(sum(lineas.map((l) => r2(dec(l.costoUnit).times(l.cantidad)))));
     const o = await tx.ordenCompra.create({ data: { proveedorId, empleadoId: user.empleadoId, fechaEntrega: fechaEntrega ? asDate(fechaEntrega) : null, monto, estado: 'P', productoOrdenCompras: { create: lineas } } });
@@ -99,11 +100,16 @@ export async function catalog(proveedorId) {
   if (!prov) throw new ApiError(404, 'No se encontró el proveedor.');
   return prisma.productoProveedor.findMany({ where: { proveedorId }, include: { producto: true }, orderBy: { productoId: 'asc' } });
 }
-export async function upsertCatalog(proveedorId, productoId, { costoUnit, codigoProveedor, cantidadMinima, estado }) {
+// Presentación de compra de los productos de una orden (incluye entradas inactivas del catálogo).
+export const packaging = (proveedorId, productoIds) => prisma.productoProveedor.findMany({ where: { proveedorId, productoId: { in: productoIds } } });
+export async function upsertCatalog(proveedorId, productoId, { costoUnit, codigoProveedor, cantidadMinima, estado, unidadesEmpaque, nombreEmpaque, permiteSueltas }) {
   return prisma.$transaction(async (tx) => {
     if (!(await tx.proveedor.findUnique({ where: { id: proveedorId } }))) throw new ApiError(404, 'No se encontró el proveedor.');
     if (!(await tx.producto.findUnique({ where: { id: productoId } }))) throw new ApiError(404, 'Producto no encontrado.');
-    const data = { costoUnit: dec(costoUnit), ...(codigoProveedor !== undefined ? { codigoProveedor: codigoProveedor || null } : {}), ...(cantidadMinima !== undefined ? { cantidadMinima: cantidadMinima ?? null } : {}), ...(estado !== undefined ? { estado } : {}) };
+    const data = { costoUnit: dec(costoUnit), ...(codigoProveedor !== undefined ? { codigoProveedor: codigoProveedor || null } : {}), ...(cantidadMinima !== undefined ? { cantidadMinima: cantidadMinima ?? null } : {}), ...(estado !== undefined ? { estado } : {}), ...(unidadesEmpaque !== undefined ? { unidadesEmpaque } : {}), ...(nombreEmpaque !== undefined ? { nombreEmpaque: nombreEmpaque || null } : {}), ...(permiteSueltas !== undefined ? { permiteSueltas } : {}) };
+    // El factor es el enviado o, si no viene, el ya guardado.
+    const factor = unidadesEmpaque ?? (await catalogItem(tx, proveedorId, productoId))?.unidadesEmpaque ?? 1;
+    if (factor > 1 && data.costoUnit.decimalPlaces() > 2) throw new ApiError(400, 'El costo por unidad debe tener máximo 2 decimales; ajusta el costo del empaque.');
     await tx.productoProveedor.upsert({ where: { productoId_proveedorId: { productoId, proveedorId } }, create: { productoId, proveedorId, estado: 'A', ...data }, update: data });
     return catalogItem(tx, proveedorId, productoId);
   });
