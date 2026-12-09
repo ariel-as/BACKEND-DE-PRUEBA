@@ -33,6 +33,7 @@ export async function customerReturn(user, ventaId, { motivo, items }) {
     const venta = await tx.venta.findUnique({ where: { id: ventaId }, include: { detalleVentas: { include: { producto: true } }, kardexs: { where: { tipoMovimientoId: 'VEN' }, include: { loteProductoIdRef1: true } }, facturas: true } });
     if (!venta) throw new ApiError(404, 'No se encontró la venta.');
     if (venta.estado !== 'C') throw new ApiError(409, 'No se puede devolver una venta anulada.');
+    if (venta.facturas && venta.facturas.clienteId === '9999999999') throw new ApiError(409, 'Las facturas a consumidor final no admiten nota de crédito (SRI). Para devoluciones, la venta debe facturarse con los datos del cliente.');
     const devuelto = new Map();
     for (const r of await returnedBy(tx, { ventaId })) addTo(devuelto, r.productoId, r.cantidad);
     const lineas = [];

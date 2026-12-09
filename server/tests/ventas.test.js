@@ -10,6 +10,7 @@ test('ventas en mostrador (4.11) y facturación (4.12)', async (t) => {
   const id = `PV${Date.now()}`.slice(0, 13), suf = String(Date.now()).slice(-9);
   assert.equal((await adm.post('/productos', { id, nombre: 'Producto mostrador', categoriaId: 'ACC', precio: 10, stock: 5, stockMin: 0, costoUnit: 4, pagaIva: 'S', esContable: 'S', controlaCaducidad: 'N', publicarWeb: 'N', estado: 'A' })).status, 201);
   const gym = (await rec.get('/admin/gimnasio')).body, pref = `${gym.establecimiento}-${gym.puntoEmision}-`;
+  const cli = await prisma.cliente.findFirst({ where: { estado: 'A', id: { not: '9999999999' } }, orderBy: { id: 'asc' } });
   let venta, factura;
   await t.test('permisos: ENT no vende, CON lee, REC no anula', async () => {
     assert.equal((await ent.post('/admin/ventas', { items: [{ productoId: id, cantidad: 1 }], pagos: [{ metodoPago: 'EF', monto: 11.5 }] })).status, 403);
@@ -22,9 +23,9 @@ test('ventas en mostrador (4.11) y facturación (4.12)', async (t) => {
     assert.equal(r.status, 400); assert.match(r.body.mensaje, /23\.00/);
   });
   await t.test('vender: precio e IVA de la base, kárdex por lote, pagos y caja', async () => {
-    const r = await rec.post('/admin/ventas', { items: [{ productoId: id, cantidad: 2, descuento: 2 }], pagos: [{ metodoPago: 'EF', monto: 10 }, { metodoPago: 'TR', monto: 10.7, referencia: 'TRX-7788' }] });
+    const r = await rec.post('/admin/ventas', { clienteId: cli.id, items: [{ productoId: id, cantidad: 2, descuento: 2 }], pagos: [{ metodoPago: 'EF', monto: 10 }, { metodoPago: 'TR', monto: 10.7, referencia: 'TRX-7788' }] });
     assert.equal(r.status, 201, JSON.stringify(r.body)); venta = r.body;
-    assert.equal(venta.canal, 'L'); assert.equal(venta.clienteId, '9999999999'); assert.equal(venta.subtotal, 20); assert.equal(venta.descuento, 2); assert.equal(venta.total, 20.7);
+    assert.equal(venta.canal, 'L'); assert.equal(venta.clienteId, cli.id); assert.equal(venta.esConsumidorFinal, false); assert.equal(venta.subtotal, 20); assert.equal(venta.descuento, 2); assert.equal(venta.total, 20.7);
     assert.equal(venta.kardex.filter((k) => k.tipo === 'VEN').reduce((n, k) => n + k.cantidad, 0), 2);
     assert.equal((await prisma.producto.findUnique({ where: { id } })).stock, 3);
   });

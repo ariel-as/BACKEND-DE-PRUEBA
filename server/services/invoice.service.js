@@ -4,6 +4,13 @@ import { ApiError } from '../utils/ApiError.js';
 import { dec, r2, sum } from '../utils/money.js';
 
 const CONSUMIDOR_FINAL = '9999999999';
+export const LIMITE_CONSUMIDOR_FINAL = 50;
+export const MSG_LIMITE_CF = 'Desde USD 50 la factura debe llevar la identificación del cliente (cédula, RUC o pasaporte).';
+export const esConsumidorFinal = (clienteId) => clienteId === CONSUMIDOR_FINAL;
+// Regla SRI: a consumidor final solo hasta USD 50.
+export function checkLimiteConsumidorFinal(clienteId, total) {
+  if (esConsumidorFinal(clienteId) && dec(total).gt(LIMITE_CONSUMIDOR_FINAL)) throw new ApiError(400, MSG_LIMITE_CF);
+}
 const RUC_FICTICIO = '0999999999001';
 const OFFSET_MS = 5 * 60 * 60 * 1000;
 const PESOS = [2, 3, 4, 5, 6, 7];
@@ -11,6 +18,7 @@ const PESOS = [2, 3, 4, 5, 6, 7];
 // Cuando se anula la venta o la inscripción: P pasa a A; E queda en la lista para anular en el SRI.
 export async function markInvoiceForAnnul(tx, where) {
   const f = await tx.factura.findFirst({ where });
+  if (f && esConsumidorFinal(f.clienteId)) throw new ApiError(409, 'Una factura a consumidor final no se puede anular (SRI).');
   if (f && f.estado === 'P') await tx.factura.update({ where: { id: f.id }, data: { estado: 'A' } });
   return f;
 }
@@ -96,6 +104,7 @@ export async function generateInvoice(user, { ventaId, inscripcionId, clienteId 
     const porcentajeIva = dec(rates[0] || 0);
     const subtotal0 = sum(lines.filter((l) => l.iva.eq(0)).map((l) => l.base)), subtotalIva = sum(lines.filter((l) => l.iva.gt(0)).map((l) => l.base));
     const valorIva = r2(subtotalIva.times(porcentajeIva).div(100));
+    checkLimiteConsumidorFinal(cliente.id, subtotal0.plus(subtotalIva).plus(valorIva));
     const fecha = new Date();
     const emitida = await emitirFactura(tx, fecha);
     return tx.factura.create({ data: { clienteId: cliente.id, empleadoId: user.empleadoId, ventaId: ventaId || null, inscripcionId: inscripcionId || null, subtotal0, subtotalIva, descuento: r2(descuento), porcentajeIva, valorIva, total: subtotal0.plus(subtotalIva).plus(valorIva), fecha, ...emitida, estado: 'E' } });

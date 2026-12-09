@@ -3,7 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { dec, r2, r4, sum, conIva } from '../utils/money.js';
 import { registerSaleMovement, returnToLots, returnNonCountable, checkStock } from './inventory.service.js';
 import { registerPayments, refundPayments } from './cash.service.js';
-import { markInvoiceForAnnul } from './invoice.service.js';
+import { markInvoiceForAnnul, checkLimiteConsumidorFinal } from './invoice.service.js';
 
 export const CONSUMIDOR_FINAL = '9999999999';
 const needEmployee = (user) => { if (!user.empleadoId) throw new ApiError(403, 'Tu cuenta debe estar vinculada a un empleado para registrar esta operación'); };
@@ -62,6 +62,7 @@ export async function createLocalSale(user, { clienteId, items, pagos }) {
   needEmployee(user);
   return prisma.$transaction(async (tx) => {
     const { cliente, lines } = await buildLocalLines(tx, { clienteId, items });
+    checkLimiteConsumidorFinal(cliente.id, priceLines(lines).total);
     const { venta, total } = await createSale(tx, { clienteId: cliente.id, empleadoId: user.empleadoId, canal: 'L', lines, observacion: 'Venta en mostrador' });
     await registerPayments(tx, { pagos, total, ventaId: venta.id, empleadoId: user.empleadoId, clienteId: cliente.id, concepto: `Venta ${venta.id}` });
     return venta.id;
