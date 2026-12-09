@@ -21,13 +21,14 @@ test('fase 3 §1: tipo de inventario, filtros, alertas y reporte', async (t) => 
   await lote(fifoId, null, 2);
 
   await t.test('productos y lotes exponen FEFO/FIFO y controlaCaducidad booleano', async () => {
-    const admin = await adm.get('/admin/productos?limit=100');
-    assert.equal(admin.status, 200);
-    const a = admin.body.data.find((p) => p.id === fefoId), b = admin.body.data.find((p) => p.id === fifoId);
+    const [ra, rb] = [await adm.get(`/admin/productos/${fefoId}`), await adm.get(`/admin/productos/${fifoId}`)];
+    assert.equal(ra.status, 200); assert.equal(rb.status, 200);
+    const a = ra.body, b = rb.body;
     assert.deepEqual([a.metodoSalida, a.controlaCaducidad, a.stock, a.disponible], ['FEFO', true, 5, true]);
     assert.deepEqual([b.metodoSalida, b.controlaCaducidad], ['FIFO', false]);
-    const publico = await api(tk.CLI).get('/productos?limit=100');
-    const c = publico.body.data.find((p) => p.id === fefoId);
+    const publico = await api(tk.CLI).get(`/productos/${fefoId}`);
+    assert.equal(publico.status, 200);
+    const c = publico.body;
     assert.equal(c.metodoSalida, 'FEFO'); assert.equal(c.controlaCaducidad, true); assert.equal(c.stock, 5); assert.equal(c.disponible, true);
     const lotes = await con.get(`/admin/inventario/lotes?productoId=${fefoId}&limit=100`);
     assert.equal(lotes.status, 200);
